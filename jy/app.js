@@ -930,7 +930,8 @@ async function rContract() {
       <label class="btn up">📎 계약서 양식 올리기 (.xlsx)<input type="file" accept=".xlsx" id="ct-up" multiple></label>
       ${loaded.map(({ f, sheets, error }) => `<span class="chip-f" title="${esc(sheets.map(s => s.sheet.trim()).join(", "))}">${esc(f.name)} <small>${error ? "읽기 실패" : sheets.length + "개 양식"}</small><button class="x" data-ctdel="${f.id}" title="양식 삭제">✕</button></span>`).join("") || '<span class="muted" style="font-size:13px">먼저 근로계약서 양식 엑셀을 올려 주세요 (여러 회사 양식이 시트로 들어 있어도 됩니다).</span>'}
       <span class="grow"></span>
-      <button class="btn primary" id="ct-go" ${opts.length ? "" : "disabled"}>📄 근로계약서 만들기</button>
+      ${teams.length > 1 ? teams.map(t => `<button class="btn" data-ctgo="${esc(t)}" ${opts.length ? "" : "disabled"} title="${esc(t)} 소속 중 선택한 사람만 따로 한 파일로">📄 ${esc(t)} 계약서</button>`).join("") : ""}
+      <button class="btn primary" id="ct-go" ${opts.length ? "" : "disabled"} title="선택한 사람 전부 — 소속마다 파일을 따로 만듭니다">📄 근로계약서 만들기${teams.length > 1 ? " (소속별 파일)" : ""}</button>
     </div>
     <div class="ct-grid">
       <div class="card ct-card"><h4>계약 조건</h4>
@@ -950,7 +951,8 @@ async function rContract() {
         <p class="hint">칸을 비워 두면 양식에 적힌 값을 그대로 씁니다.</p>
       </div>
     </div>
-    <div class="bar" style="margin-top:12px"><b>근로자</b><label><input type="checkbox" id="ct-all"> 전체 선택</label><span class="muted" style="font-size:12px">출역이 있는 사람은 자동으로 골라 둡니다.</span><span class="grow"></span><span class="sum-chip"><span id="ct-n"></span>명 선택</span></div>
+    <div class="bar" style="margin-top:12px"><b>근로자</b><label><input type="checkbox" id="ct-all"> 전체 선택</label>
+      ${teams.length > 1 ? `<span class="muted" style="font-size:12px">소속만 고르기:</span>${teams.map(t => `<button class="btn sm" data-ctteam="${esc(t)}" title="${esc(t)} 소속 중 출역이 있는 사람만 선택">${esc(t)} (${labor.filter(r => ((r.data.team || "").trim() || "(소속 없음)") === t).length})</button>`).join("")}` : ""}<span class="muted" style="font-size:12px">출역이 있는 사람은 자동으로 골라 둡니다.</span><span class="grow"></span><span class="sum-chip"><span id="ct-n"></span>명 선택</span></div>
     <div class="scroll"><table class="t">
       <thead><tr><th style="width:40px"></th><th>성명</th><th>소속</th><th>양식</th><th>공수</th><th>일당(단가)</th><th>금액</th><th>주민번호</th><th>주소</th><th>전화</th><th>통장</th></tr></thead>
       <tbody>${labor.map(r => { const w = workerOf(r), d = daysOf(r), t = (r.data.team || "").trim() || "(소속 없음)", o = optFor(t);
@@ -986,18 +988,21 @@ async function rContract() {
     await sb.storage.from(BUCKET).remove([f.path]); await sb.from("jy_files").delete().eq("id", f.id);
     S.files = S.files.filter(x => x.id !== f.id); delete ctCache[f.id]; rContract();
   });
-  $("#ct-go").onclick = async () => {
+  const teamOf = r => (r.data.team || "").trim() || "(소속 없음)";
+  $$("[data-ctteam]").forEach(b => b.onclick = () => { const t = b.dataset.ctteam; labor.forEach(r => sel[r.id] = teamOf(r) === t && daysOf(r) > 0); $$("[data-ctp]").forEach(el => el.checked = !!sel[el.dataset.ctp]); count(); });
+  // 소속마다 파일을 따로 (양식이 같아도 지디·비계는 다른 파일)
+  const make = async (pick, btn) => {
     await flush();
-    const pick = labor.filter(r => sel[r.id]); if (!pick.length) return toast("근로자를 골라 주세요.");
+    if (!pick.length) return toast("근로자를 골라 주세요.");
     const groups = {};
-    for (const r of pick) { const t = (r.data.team || "").trim() || "(소속 없음)", key = c.teams[t]?.tpl; if (!key) return toast(`${t} 소속의 양식을 골라 주세요.`); (groups[key] ||= { teams: new Set(), rows: [] }).rows.push(r); groups[key].teams.add(t); }
+    for (const r of pick) { const t = teamOf(r), tpl = c.teams[t]?.tpl; if (!tpl) return toast(`${t} 소속의 양식을 골라 주세요.`); const key = tpl + "\u0001" + t; (groups[key] ||= { tpl, teams: new Set([t]), rows: [] }).rows.push(r); }
     const { buildContracts } = await import("./contract.js");
-    const btn = $("#ct-go"); btn.disabled = true; btn.textContent = "만드는 중…";
+    const label0 = btn.textContent; btn.disabled = true; btn.textContent = "만드는 중…";
     const months = Math.max(1, Math.round((new Date(c.end) - new Date(c.start)) / 2.6e9));
     const miss = [];
     try {
-      for (const [key, g] of Object.entries(groups)) {
-        const [fid, ...rest] = key.split("|"), sheetName = rest.join("|"), o = opts.find(x => x.key === key);
+      for (const g of Object.values(groups)) {
+        const key = g.tpl, [fid, ...rest] = key.split("|"), sheetName = rest.join("|"), o = opts.find(x => x.key === key);
         const people = g.rows.map(r => {
           const w = workerOf(r) || {}; if (!w.rrn) miss.push(r.data.name);
           const st = c.teams[(r.data.team || "").trim() || "(소속 없음)"] || {};
@@ -1012,10 +1017,14 @@ async function rContract() {
         const a = document.createElement("a"); a.href = URL.createObjectURL(out.blob); a.download = `근로계약서_${label}_${[...g.teams].join("·")}_${m}월_${people.length}명.xlsx`; a.hidden = true; document.body.append(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
       }
-      toast(`근로계약서 ${pick.length}명분을 만들었습니다 (한 사람에 한 시트).` + (miss.length ? ` 주민번호 없는 사람: ${miss.join(", ")}` : ""));
+      const per = Object.values(groups).map(g => `${[...g.teams].join("·")} ${g.rows.length}명`).join(", ");
+      toast(`근로계약서를 만들었습니다: ${per} (소속마다 파일 하나, 한 사람에 한 시트).` + (miss.length ? ` 주민번호 없는 사람: ${miss.join(", ")}` : ""), 6000);
     } catch (e) { console.error(e); toast("만들지 못했습니다: " + (e.message || e)); }
-    btn.disabled = false; btn.textContent = "📄 근로계약서 만들기";
+    btn.disabled = false; btn.textContent = label0;
   };
+  $("#ct-go").onclick = e => make(labor.filter(r => sel[r.id]), e.currentTarget);
+  // 소속 단추: 그 소속에서 선택한 사람 (아무도 안 골랐으면 출역 있는 사람 전부)
+  $$("[data-ctgo]").forEach(b => b.onclick = () => { const t = b.dataset.ctgo, inT = labor.filter(r => teamOf(r) === t); let pick = inT.filter(r => sel[r.id]); if (!pick.length) pick = inT.filter(r => daysOf(r) > 0); make(pick, b); });
 }
 
 /* ================= 신분증·이수증·통장사본 (사람 인적사항) ================= */
