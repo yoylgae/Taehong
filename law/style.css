@@ -1,5 +1,5 @@
-.sbox{position:sticky;top:0;z-index:5}
-.qrow{display:flex;gap:8px}.qrow input{flex:1;font-size:16px;padding:11px 14px}
+.sbox{}
+.qrow{display:flex;gap:8px}.qrow input{flex:1;min-width:0;font-size:16px;padding:11px 14px}
 .qrow .btn{padding:0 20px}
 .filters,.topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .filters button,.topics button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
