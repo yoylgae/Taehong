@@ -170,14 +170,14 @@ function tick() {
 }
 function notify(title, body) {
   showAlarm("일정 알림", `<li class="today"><span>⏰</span>${esc(title)}${body ? `<br><small>${esc(body)}</small>` : ""}</li>`);
-  try { if ("Notification" in window && Notification.permission === "granted") new Notification("현장관리시스템 · " + title, { body, tag: title }); } catch {}
+  try { if ("Notification" in window && Notification.permission === "granted") new Notification("S-on · " + title, { body, tag: title }); } catch {}
   try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.setValueAtTime(0.15, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.8); o.start(); o.stop(c.currentTime + 0.8); } catch {}
 }
 async function askNotify() {
   if (!("Notification" in window)) return toast("이 브라우저는 바탕화면 알림을 지원하지 않습니다.");
   if (Notification.permission === "denied") return toast("브라우저 설정에서 이 사이트 알림이 차단되어 있습니다. 주소창 자물쇠 → 알림 허용으로 바꿔 주세요.", 5000);
   const p = await Notification.requestPermission(); drawNotifyBtn();
-  if (p === "granted") { toast("바탕화면 알림을 켰습니다."); try { new Notification("현장관리시스템", { body: "일정 시간이 되면 이렇게 알려 드립니다." }); } catch {} }
+  if (p === "granted") { toast("바탕화면 알림을 켰습니다."); try { new Notification("S-on", { body: "일정 시간이 되면 이렇게 알려 드립니다." }); } catch {} }
 }
 function drawNotifyBtn() {
   const b = $("#r-notify"), ok = "Notification" in window && Notification.permission === "granted";

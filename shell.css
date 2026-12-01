@@ -15,8 +15,12 @@ a{color:inherit}
 /* ---------- 사이드바 ---------- */
 .side{flex:none;width:var(--side);display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);transition:width .18s}
 .brand{display:flex;align-items:center;gap:10px;padding:18px 18px 14px;text-decoration:none}
-.mark{flex:none;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(37,99,235,.3)}
+.mark{flex:none;width:34px;height:34px;object-fit:contain;display:none}
+body.mini .mark{display:block}
+.brand-txt .logo{height:30px;width:auto;display:block}
+.brand-txt .bname{display:flex;align-items:baseline;gap:6px;margin-top:4px}
 .brand-txt{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap;overflow:hidden}
+.brand-txt b{color:#e8650f}
 .brand-txt b{font-size:16px;letter-spacing:.3px}
 .brand-txt small{font-size:11px;color:var(--muted)}
 .nav{flex:1;overflow:auto;padding:6px 12px}

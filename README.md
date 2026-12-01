@@ -1,4 +1,4 @@
-# 현장관리시스템
+# S-on · 신보 현장관리 (shinbo-on.vercel.app)
 
 - `index.html`, `shell.js`, `shell.css` : 메인 화면(사이드바·홈)
 - `remind.js` : 홈의 중요 일정 알리미 (`site_reminders`)

@@ -106,7 +106,7 @@ async function loadSite() {
   site = data || {};
   $("#site-label").textContent = site.site_name ? `${site.site_name}${site.site_code ? ` · ${site.site_code}` : ""}` : "현장 설정 필요";
   $("#avatar").textContent = (site.user_name || "U").slice(0, 1);
-  document.title = site.site_name ? `${site.site_name} - 현장관리시스템` : "현장관리시스템";
+  document.title = site.site_name ? `${site.site_name} - S-on` : "S-on · 신보 현장관리";
 }
 const openSettings = e => {
   e?.preventDefault();
