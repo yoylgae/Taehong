@@ -45,3 +45,6 @@ b.num{color:#b91c1c;font-weight:800}
 #b-big[aria-pressed=true]{background:var(--ink);color:#fff}
 body.big .it .sn,body.big .full{font-size:17px}body.big .easy .one{font-size:19px}body.big .easy li{font-size:17px}
 body.big .it b.no{font-size:18px}body.big .it .t span{font-size:16px}
+
+.topics button.must.bpm{background:#111827;color:#fde047}
+.easy.bpe{background:#fefce8;border-color:#fde68a}

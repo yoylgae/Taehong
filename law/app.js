@@ -81,28 +81,32 @@ function expand(q) {
 }
 
 /* ── 데이터 ── */
-let EASY = {}; const ekey = a => `${a.l}|${a.n}|${a.s}`;
+let EASY = {}, BEASY = {}, BEL = []; const bkey = b => `${b.d}|${b.p}`;
+let EASY0; const ekey = a => `${a.l}|${a.n}|${a.s}`;
 let L = null, A = [], AIX = null, BP = [], BIX = null, filter = "all", view = "law";
 const lawName = k => L.laws.find(x => x.k === k)?.n || k;
 const artNo = a => a.bx || `제${a.n}조${a.s ? "의" + a.s : ""}`;
 const artUrl = a => a.u || `https://www.law.go.kr/법령/${encodeURIComponent(lawName(a.l).replace(/\s+/g, ""))}/${encodeURIComponent(artNo(a))}`;
 
 async function load() {
-  const [lj, bp, ez] = await Promise.all([
+  const [lj, bp, ez, be] = await Promise.all([
     fetch("laws.json").then(r => r.ok ? r.json() : Promise.reject(new Error("법령 " + r.status))),
     sb.from("kb_bp").select("id,d,p,t").order("id").limit(5000).then(r => r.error ? [] : r.data).catch(() => []),
     fetch("easy.json").then(r => r.ok ? r.json() : {}).catch(() => ({})),
+    sb.from("kb_bp_easy").select("d,p,title,one,items,ord").order("ord").then(r => r.error ? [] : r.data).catch(() => []),
   ]);
+  BEL = be; be.forEach(e => { BEASY[`${e.d}|${e.p}`] = e; });
   L = lj; A = lj.a; BP = bp; EASY = ez;
   AIX = makeIndex(A, a => { const h = toks(a.h), e = EASY[ekey(a)]; return [...h, ...h, ...h, ...toks(a.t), ...toks(a.c), ...(e ? toks(e.one + " " + e.do.join(" ")) : [])]; });
-  BIX = makeIndex(BP, b => [...toks(b.d), ...toks(b.t)]);
+  BIX = makeIndex(BP, b => { const e = BEASY[bkey(b)], et = e ? toks(e.title + " " + e.one + " " + e.items.join(" ")) : []; return [...toks(b.d), ...toks(b.t), ...et, ...et]; });
   const eff = L.laws.filter(x => ["기준규칙", "법", "령", "칙"].includes(x.k)).map(x => `${SHORT[x.k]} ${x.eff}`).join(" · ");
   $("#info").innerHTML = `법령 ${L.laws.length}종 ${A.length.toLocaleString()}개 조문·별표 · SKEP 기준 ${BP.length ? `${new Set(BP.map(b => b.d)).size}종 ${BP.length}쪽` : "<b style='color:var(--danger)'>불러오지 못함 (다시 로그인해 보세요)</b>"}<br>시행일: ${esc(eff)} — 시행일이 앞으로인 개정 조문이 섞여 있을 수 있으니 중요한 판단은 '원문' 단추로 확인하세요.`;
 }
 
 /* ── 화면 ── */
 FILTERS.forEach(([k, n]) => { const b = document.createElement("button"); b.textContent = n; b.dataset.f = k; b.setAttribute("aria-pressed", k === filter); b.onclick = () => { filter = k; document.querySelectorAll("#filters button").forEach(x => x.setAttribute("aria-pressed", x.dataset.f === k)); run(); }; $("#filters").append(b); });
-{ const b = document.createElement("button"); b.className = "must"; b.textContent = "👷 근로자 필수 조문"; b.onclick = showMust; $("#topics").append(b); }
+{ const b = document.createElement("button"); b.className = "must"; b.textContent = "👷 근로자 필수 조문"; b.onclick = () => { showMust(); setView("law"); }; $("#topics").append(b); }
+{ const b = document.createElement("button"); b.className = "must bpm"; b.textContent = "🏗 원청(SKEP) 필수 기준"; b.onclick = () => showBpMust(); $("#topics").append(b); }
 TOPICS.forEach(([n, q, pins]) => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { $("#q").value = q; run(pins); }; $("#topics").append(b); });
 { const big = (() => { try { return localStorage.getItem("law.big") === "1"; } catch { return false; } })(); document.body.classList.toggle("big", big);
   const b = $("#b-big"); b.setAttribute("aria-pressed", big);
@@ -173,14 +177,14 @@ function fmtLaw(t, marks, a) {
   }).join("");
 }
 function bpCard(b, marks) {
-  const d = document.createElement("div"); d.className = "it";
-  d.innerHTML = `<div class="t"><span class="law bp">SKEP</span><b>${esc(b.d)}</b><span class="muted">${b.p}쪽</span></div>
-    <div class="sn">${hl(snip(b.t, marks, 240), marks)}</div>
-    <div class="acts"><button data-x="open">이 쪽 전체 보기</button><button data-x="copy">복사</button></div>`;
+  const d = document.createElement("div"); d.className = "it"; const e = BEASY[bkey(b)];
+  d.innerHTML = `<div class="t"><span class="law bp">SKEP</span><b>${e ? hl(e.title, marks) : esc(b.d)}</b><span class="muted">${e ? esc(b.d) + " · " : ""}${b.p}쪽</span></div>
+    ${e ? `<div class="easy bpe"><div class="one">💡 ${bnum(hl(e.one, marks))}</div><ul>${e.items.map(x => `<li>${bnum(hl(x, marks))}</li>`).join("")}</ul><div class="enote">원청 기준을 근로자용으로 쉽게 정리한 것입니다. 정확한 기준은 원문 쪽을 확인하세요.</div></div>` : `<div class="sn">${hl(snip(b.t, marks, 240), marks)}</div>`}
+    <div class="acts"><button data-x="open">${e ? "원문 쪽 보기" : "이 쪽 전체 보기"}</button><button data-x="copy">${e ? "설명 복사" : "복사"}</button></div>`;
   const tg = () => { const f = d.querySelector(".full"); if (f) return f.remove(); const x = document.createElement("div"); x.className = "full"; x.innerHTML = hl(b.t, marks) + (/[a-z]{3,}\s[a-z]{3,}/i.test(b.t) && b.t.length < 900 ? `<div class="warnline">스캔본이라 글자가 일부 깨졌을 수 있습니다. 원본 문서 ${esc(b.d)} ${b.p}쪽을 확인하세요.</div>` : ""); d.append(x); };
   d.querySelector(".t").onclick = tg;
   d.querySelector("[data-x=open]").onclick = tg;
-  d.querySelector("[data-x=copy]").onclick = () => copy(`[${b.d} ${b.p}쪽]\n${b.t}`);
+  d.querySelector("[data-x=copy]").onclick = () => copy(e ? `[SKEP ${e.title}]\n▶ ${e.one}\n${e.items.map(x => "- " + x).join("\n")}\n(${b.d} ${b.p}쪽)` : `[${b.d} ${b.p}쪽]\n${b.t}`);
   return d;
 }
 async function copy(t) {
@@ -208,19 +212,29 @@ function renderBP() {
 }
 function rank(sc, min = .15) { const a = [...sc].sort((x, y) => y[1] - x[1]); const top = a[0]?.[1] || 0; return a.filter(([, s]) => s >= top * min).slice(0, 80).map(([i]) => i); }
 function searchBP(q) {
-  const { wq, marks } = expand(q); state.bp = rank(bm25(BIX, wq), .25); state.bpMarks = marks; state.shownB = 12; renderBP();
+  const { wq, marks } = expand(q); state.bp = rank(bm25(BIX, wq), .25);
+  { const top = state.bp.slice(0, 12), ez = [], seen = new Set(); top.forEach(i => { const k = bkey(BP[i]); if (BEASY[k] && !seen.has(k)) { seen.add(k); ez.push(i); } }); state.bp = [...ez, ...state.bp.filter(i => !ez.includes(i) && !(seen.has(bkey(BP[i]))))]; }
+  state.bpMarks = marks; state.shownB = 12; renderBP();
 }
 
 // "42조", "기준규칙 제42조의2", "시행령 13조" 처럼 조문 번호로 찾기
 const REF = /(안전보건규칙|기준규칙|규칙|시행규칙|시행령|중처법|중대재해|전기안전관리법|전안법|산안법|법)?\s*제?\s*(\d{1,3})\s*조(?:\s*의\s*(\d+))?/;
 const REFKEY = { 안전보건규칙: "기준규칙", 기준규칙: "기준규칙", 규칙: "기준규칙", 시행규칙: "칙", 시행령: "령", 중처법: "중처법", 중대재해: "중처법", 전기안전관리법: "전안법", 전안법: "전안법", 산안법: "법", 법: "법" };
 
+function showBpMust(go = true) {
+  if (!L) return;
+  const seen = new Set(); state.bp = [];
+  BEL.forEach(e => { const i = BP.findIndex(b => b.d === e.d && b.p === e.p); if (i >= 0 && !seen.has(bkey(BP[i]))) { seen.add(bkey(BP[i])); state.bp.push(i); } });
+  state.bpMarks = []; state.shownB = 100; renderBP();
+  $("#h-bp").textContent = state.bp.length ? `원청 필수 ${state.bp.length}개` : "";
+  if (go) { setView("bp"); $("#c-bp").scrollIntoView({ behavior: "smooth" }); }
+}
 function showMust() {
   if (!L) return;
   $("#q").value = ""; state.marks = []; state.pins = []; state.shownL = 100;
   const order = Object.keys(EASY).filter(k => k !== "_");
   state.law = order.map(k => A.findIndex(a => !a.bx && ekey(a) === k)).filter(i => i >= 0);
-  renderLaw(); state.bp = []; renderBP(); $("#r-bp").innerHTML = `<p class="muted">주제를 누르거나 낱말로 찾으면 원청 기준도 함께 나옵니다.</p>`;
+  renderLaw(); showBpMust(false);
   $("#h-law").textContent = `현장 필수 ${state.law.length}개`;
 }
 function run(pinDefs) {
