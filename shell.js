@@ -17,35 +17,16 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
    예) { id: "tbm", name: "TBM보고서", icon: "📋", url: "tbm/" }
    newWindow: true 를 붙이면 탭 대신 새 창으로 열림                                    */
 const MENUS = [
-  { name: "공사관리", items: [
-    { id: "map", name: "현장 지적도", icon: "🗺", url: "map/" },
-    { id: "ilbo", name: "작업일보", icon: "📝", url: "ilbo/" },
-    { id: "jy", name: "직영실행", icon: "📒", url: "jy/" },
-    { id: "waste", name: "폐기물 반출 현황", icon: "🚛", url: "https://meko-gdenc.vercel.app/", newWindow: true },
-  ] },
-  { name: "안전보건관리", items: [
-    { id: "ewp", name: "건설장비 작업계획서", icon: "🏗", url: "ewp/" },
-    { id: "ptw", name: "작업허가서(PTW)", icon: "📋", url: "ptw/" },
-    { id: "ra", name: "위험성평가", icon: "⚠", url: "ra/" },
-    { id: "edu", name: "안전보건교육 일지", icon: "🎓", url: "edu/" },
-    { id: "safetycost", name: "산업안전보건관리비", icon: "💰", url: "https://safetycost-gdenc.vercel.app/", newWindow: true },
-  ] },
-  { name: "편의기능", items: [
-    { id: "pdf", name: "PDF 편집·분할", icon: "📄", url: "tools/pdf/" },
-  ] },
-  { name: "현대건설 일일퀘스트", items: [
-    { id: "q-dabs", name: "DABs 회의자료 취합", icon: "📝", url: "https://dabs-meeting.vercel.app/", newWindow: true },
-    { id: "q-risk", name: "위험성평가 회의관리", icon: "⚠️", url: "https://hdec-yunsik.github.io/risk-meeting-web/", newWindow: true,
-      sub: ["아이디 : gd@gf32.com", "비밀번호 : 123qwe"] },
-    { id: "q-cost", name: "산업안전보건관리비(현대)", icon: "💰", url: "https://stellular-lokum-e9b6e2.netlify.app/", newWindow: true,
-      sub: ["비밀번호 : GDGS"] },
+  { name: "바로가기", items: [
+    { id: "ansim", name: "안심 (SK 안전관리)", icon: "🛡", url: "https://www.ansimpeople.com/", newWindow: true },
+    { id: "erp", name: "신보 ERP", icon: "🏢", url: "https://nw.shinbonet.com:18800/erp/login/login.do", newWindow: true },
   ] },
 ];
 const ITEM = Object.fromEntries(MENUS.flatMap(m => m.items.map(i => [i.id, { ...i, top: m.name }])));
 
 $("#nav").innerHTML = `<a href="#" data-open="home" class="active"><i class="ic">⌂</i><span>홈</span></a>` +
   MENUS.map(m => `<div class="grp"><span>${esc(m.name)}</span></div>` + m.items.map(i =>
-    `<a href="#" data-open="${i.id}" class="${i.url ? "" : "todo"}"><i class="ic">${i.icon || "•"}</i><span class="nm">${esc(i.name)}${i.sub ? i.sub.map(x => `<small>${esc(x)}</small>`).join("") : ""}</span>${i.newWindow ? '<em class="ext" title="새 창으로 열림">↗</em>' : ""}${i.id === "ewp" ? '<em class="badge" id="nav-wait" hidden></em>' : ""}</a>`).join("")).join("");
+    `<a href="#" data-open="${i.id}" class="${i.url ? "" : "todo"}"><i class="ic">${i.icon || "•"}</i><span class="nm">${esc(i.name)}${i.sub ? i.sub.map(x => `<small>${esc(x)}</small>`).join("") : ""}</span>${i.newWindow ? '<em class="ext" title="새 창으로 열림">↗</em>' : ""}</a>`).join("")).join("");
 
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-open]"); if (!a) return;
@@ -163,27 +144,8 @@ async function loadDash() {
     $("#p-done").style.width = "0";
   }
 
-  const { data, error } = await sb.from("ewp_plans")
-    .select("id,work_name,reg_no,status,created_at,work_start,work_end,in_date,equip_type,insur_end,car_insp_end,safe_insp_end")
-    .order("created_at", { ascending: false });
-  if (error) { loadRemind([]); return toast("홈 화면 조회 실패: " + error.message); }
-  const cnt = s => data.filter(r => r.status === s).length;
-  $("#k-total").textContent = data.length;
-  $("#k-wait").textContent = cnt("상신");
-  $("#k-today").textContent = data.filter(r => r.work_start && r.work_end && r.work_start <= today && today <= r.work_end).length;
-  $("#k-month").textContent = data.filter(r => (r.in_date || "").startsWith(today.slice(0, 7))).length;
-  const nb = $("#nav-wait"); if (nb) { nb.textContent = cnt("상신"); nb.hidden = !cnt("상신"); }
-  loadRemind(data);
-
-  const title = r => `${r.work_name || "(무제)"}${r.reg_no ? ` · ${r.reg_no}` : ""}`;
-  const recent = data.slice(0, 6);
-  $("#d-recent").innerHTML = recent.length ? recent.map(r => `<li data-id="${r.id}"><span class="st st-${esc(r.status)}">${esc(r.status)}</span><span class="t" title="${esc(title(r))}">${esc(title(r))}</span><small>${esc((r.work_start || "").slice(5))}${r.work_end && r.work_end !== r.work_start ? " ~ " + esc(r.work_end.slice(5)) : ""}</small></li>`).join("")
-    : `<li class="none">아직 작성한 작업계획서가 없습니다.</li>`;
+  loadRemind([]);
 }
-document.addEventListener("click", e => {
-  const r = e.target.closest("#d-recent li[data-id]");
-  if (r) openTab("ewp", "#/edit/" + r.dataset.id);
-});
 
 // 지도(iframe)에서 다른 화면 열기 요청
 addEventListener("message", e => {
