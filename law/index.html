@@ -1,55 +1,24 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>법령·지침 질문</title>
+<title>법령·기준 찾기</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../lib/ui.css">
-<style>
-main{display:flex;flex-direction:column;height:100vh;padding-bottom:16px}
-.chat{flex:1;overflow:auto;padding:4px 2px}
-.msg{max-width:860px;margin:0 0 12px;padding:11px 14px;border-radius:14px;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
-.msg.u{margin-left:auto;background:var(--primary);color:#fff;border-bottom-right-radius:4px;max-width:640px}
-.msg.a{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg.a b{color:#b91c1c}.msg .links{margin-top:8px;font-size:12px;white-space:normal}.msg .links a{display:block;color:var(--primary-d);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.msg .warn{margin-top:6px;font-size:12px;color:#b45309}
-.ex{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}.ex button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}.ex button:hover{border-color:var(--primary);color:var(--primary)}
-.ask{display:flex;gap:8px}.ask textarea{flex:1;min-height:46px;max-height:140px}
-</style></head><body><main>
-<div class="head"><div><h1>⚖ 법령·지침 질문</h1><p class="sub">산업안전보건법·안전보건규칙·고시를 국가법령정보센터 원문에서 찾아 조문과 함께 답합니다. 최종 판단은 반드시 원문 조문으로 확인하세요.</p></div>
-<button class="btn sm" id="b-new">새 대화</button></div>
-<div class="chat" id="chat">
-  <div class="ex" id="ex">
-    <button>비계 작업발판 폭 기준은?</button><button>밀폐공간 적정공기 산소농도 기준은?</button><button>타워크레인 풍속 작업중지 기준은?</button>
-    <button>75V 이상 정전·활선작업 특별교육 시간은?</button><button>충전전로 접근한계거리 22.9kV는?</button><button>체감온도 33도 이상일 때 휴식 의무는?</button>
-    <button>사다리 작업 안전기준 (A형·일자형)</button><button>고소작업대 사용 시 준수사항</button>
-  </div>
+<link rel="stylesheet" href="style.css">
+</head><body><main>
+<div class="head"><div><h1>⚖ 법령·기준 찾기</h1>
+<p class="sub">산업안전보건법령·중대재해처벌법·전기안전관리법 조문과 SKEP 용인 지원시설 안전보건표준·BP가이드를 이 사이트 안에서 바로 찾습니다. AI·API 키를 쓰지 않습니다. 법과 원청 기준이 다르면 더 엄격한 쪽을 따르세요.</p></div></div>
+
+<div class="card sbox">
+  <div class="qrow"><input id="q" type="search" placeholder="예: 사다리, 고소작업대, 분전반, 개구부, 밀폐공간, 기준규칙 42조" autocomplete="off" enterkeyhint="search"><button class="btn primary" id="b-go">찾기</button></div>
+  <div class="filters" id="filters"></div>
+  <div class="topics" id="topics"></div>
+  <p class="muted small" id="info">자료를 불러오는 중…</p>
 </div>
-<div class="ask"><textarea id="q" placeholder="궁금한 기준을 물어보세요 (Enter 전송 · Shift+Enter 줄바꿈)"></textarea><button class="btn primary" id="b-send">보내기</button></div>
+
+<div class="mtabs" id="mtabs"><button data-c="law" aria-pressed="true">법령 조문 <span id="n-law"></span></button><button data-c="bp" aria-pressed="false">SKEP 기준 <span id="n-bp"></span></button></div>
+<div class="cols">
+  <section class="col" id="c-law"><h2>법령 조문 <span class="cnt" id="h-law"></span></h2><div id="r-law"><p class="muted">위에서 낱말을 넣거나 주제를 누르세요.</p></div></section>
+  <section class="col" id="c-bp"><h2>SKEP 원청 기준 <span class="cnt" id="h-bp"></span></h2><div id="r-bp"><p class="muted">원청 기준 문서의 해당 쪽을 보여 줍니다.</p></div></section>
+</div>
 </main>
-<script type="module">
-import { esc, ai } from "../lib/db.js";
-const $ = s => document.querySelector(s);
-let msgs = [];
-try { msgs = JSON.parse(sessionStorage.getItem("law.msgs") || "[]"); } catch {}
-const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-function render() {
-  $("#ex").hidden = msgs.length > 0;
-  $("#chat").querySelectorAll(".msg").forEach(x => x.remove());
-  msgs.forEach(m => { const d = document.createElement("div"); d.className = "msg " + (m.role === "user" ? "u" : "a");
-    d.innerHTML = m.role === "user" ? esc(m.content) : fmt(m.content) + (m.links?.length ? `<div class="links">📎 확인한 원문<br>${m.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.title)}</a>`).join("")}</div>` : "") + (m.searched === false ? `<div class="warn">⚠ 이번 답은 원문 검색 없이 작성됐습니다. 조문은 국가법령정보센터에서 꼭 확인하세요.</div>` : "");
-    $("#chat").append(d); });
-  $("#chat").scrollTop = 1e9; try { sessionStorage.setItem("law.msgs", JSON.stringify(msgs)); } catch {}
-}
-async function send(text) {
-  text = text.trim(); if (!text) return; $("#q").value = "";
-  msgs.push({ role: "user", content: text }); render();
-  const w = document.createElement("div"); w.className = "msg a"; w.innerHTML = `<span class="spin"></span> 원문을 찾는 중…`; $("#chat").append(w); $("#chat").scrollTop = 1e9;
-  $("#b-send").disabled = true;
-  try { const r = await ai({ task: "law", messages: msgs.map(m => ({ role: m.role, content: m.content })) }); msgs.push({ role: "assistant", content: r.text, links: r.links, searched: r.searched }); }
-  catch (e) { msgs.push({ role: "assistant", content: "답을 받지 못했습니다: " + e.message }); }
-  $("#b-send").disabled = false; render();
-}
-$("#b-send").onclick = () => send($("#q").value);
-$("#q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("#q").value); } });
-$("#ex").onclick = e => { const b = e.target.closest("button"); if (b) send(b.textContent); };
-$("#b-new").onclick = () => { msgs = []; render(); };
-render();
-</script></body></html>
+<script type="module" src="app.js"></script>
+</body></html>

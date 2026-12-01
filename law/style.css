@@ -1,0 +1,31 @@
+.sbox{position:sticky;top:0;z-index:5}
+.qrow{display:flex;gap:8px}.qrow input{flex:1;font-size:16px;padding:11px 14px}
+.qrow .btn{padding:0 20px}
+.filters,.topics{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.filters button,.topics button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.filters button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.topics button{background:var(--primary-soft);border-color:transparent;color:var(--primary-d);font-weight:600}
+.topics button:hover{border-color:var(--primary)}
+.small{font-size:12px;margin:10px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.col h2{font-size:15px;margin:4px 0 10px;display:flex;gap:8px;align-items:baseline}.cnt{color:var(--muted);font-weight:400;font-size:12px}
+.mtabs{display:none}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.mtabs{display:flex;gap:6px;margin-bottom:10px}
+ .mtabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+ .mtabs button[aria-pressed=true]{background:var(--ink);color:#fff}.col.off{display:none}.col h2{display:none}}
+.it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.it.pin{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary) inset}
+.it .t{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;cursor:pointer}
+.it .law{font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:#eef2ff;color:#3730a3;white-space:nowrap}
+.it .law.L-기준규칙{background:#fef3c7;color:#92400e}.it .law.L-중처법,.it .law.L-중처령{background:#fee2e2;color:#991b1b}
+.it .law.L-전안법,.it .law.L-전안령,.it .law.L-전안칙{background:#dcfce7;color:#166534}.it .law.bp{background:#111827;color:#fde047}
+.it b.no{font-size:15px}.it .path{color:var(--muted);font-size:12px;margin-top:2px}
+.it .sn{margin-top:6px;color:#374151;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.it .full{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);white-space:pre-wrap;line-height:1.75;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
+.it .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.it .acts a,.it .acts button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--ink);text-decoration:none}
+.it .acts a:hover,.it .acts button:hover{border-color:var(--primary);color:var(--primary-d)}
+mark{background:#fde047;color:inherit;border-radius:2px;padding:0 1px}
+a.xref{color:var(--primary-d);text-decoration:underline dotted;cursor:pointer}
+.more{width:100%;margin-top:4px}
+.warnline{font-size:12px;color:#b45309;margin-top:6px}

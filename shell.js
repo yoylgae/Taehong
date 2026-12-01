@@ -20,7 +20,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 const MENUS = [
   { name: "안전 AI 도구", items: [
     { id: "photo", name: "사진 위험요인 분석", icon: "📷", url: "photo/" },
-    { id: "law", name: "법령·지침 질문", icon: "⚖", url: "law/" },
+    { id: "law", name: "법령·기준 찾기", icon: "⚖", url: "law/" },
     { id: "weather", name: "날씨 경보", icon: "🌤", url: "weather/" },
   ] },
   { name: "바로가기", items: [
