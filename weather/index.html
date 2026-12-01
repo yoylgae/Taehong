@@ -1,0 +1,152 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>날씨 경보</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media (max-width:900px){.days{grid-template-columns:1fr 1fr}}@media (max-width:520px){.days{grid-template-columns:1fr}}
+.day{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}.day h3{margin:0 0 4px;font-size:15px}
+.day .nums{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;margin:6px 0}.day .nums b{font-size:15px}
+.al{border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px}.al b{display:block;margin-bottom:2px}.al ul{margin:2px 0 0;padding-left:16px}
+.al.danger{background:#fef2f2;border:1px solid #fecaca}.al.warn{background:#fffbeb;border:1px solid #fde68a}.al.info{background:#eff6ff;border:1px solid #bfdbfe}
+.al .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.ok{color:var(--ok);font-weight:700;margin-top:8px}
+.chart{width:100%;height:200px}.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#doc{display:none}@media print{body>main{display:none}#doc{display:block}}
+.pd{font-family:"Malgun Gothic",sans-serif;color:#000;font-size:12px}.pd h1{text-align:center;font-size:19px;letter-spacing:3px;margin:0 0 10px}
+.pd table{width:100%;border-collapse:collapse;margin-bottom:8px}.pd th,.pd td{border:1px solid #444;padding:5px 6px;vertical-align:top;text-align:left}.pd th{background:#eee;white-space:nowrap}
+dialog{border:0;border-radius:14px;padding:16px;width:min(720px,94vw);box-shadow:0 10px 40px rgba(0,0,0,.3)}dialog pre{white-space:pre-wrap;font:13px/1.6 inherit;background:#f8f9fb;border:1px solid var(--line);border-radius:10px;padding:12px;max-height:60vh;overflow:auto}
+</style></head><body><main>
+<div class="head"><div><h1>🌤 날씨 경보</h1><p class="sub" id="sub">현장 위치의 4일 예보로 폭염·한파·강풍·비/눈 작업기준 도달 여부를 미리 알려 줍니다.</p></div>
+<div class="row"><button class="btn" id="b-cfg">⚙ 기준 설정</button><button class="btn primary" id="b-re">↻ 새로고침</button></div></div>
+<section class="card" id="cfg" hidden>
+  <h2>기준 설정 <small class="muted">(이 기기에만 저장)</small></h2>
+  <div class="cfg">
+    <label class="f">위도<input id="c-lat" type="number" step="0.001"></label><label class="f">경도<input id="c-lon" type="number" step="0.001"></label>
+    <label class="f">작업 시작(시)<input id="c-wf" type="number"></label><label class="f">작업 종료(시)<input id="c-wt" type="number"></label>
+    <label class="f">폭염 관심·주의·경고·위험 (체감℃)<input id="c-heat"></label><label class="f">한파 1·2·3단계 (체감℃)<input id="c-cold"></label>
+    <label class="f">옥외작업계획서 제출 기온(℃)<input id="c-cp" type="number"></label><label class="f">강풍 작업중지 순간풍속(m/s)<input id="c-wind" type="number"></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button class="btn primary" id="c-save">저장</button><button class="btn" id="c-reset">기본값</button>
+    <span class="small muted">기본값: 폭염은 고용노동부 기준(31·33·35·38℃), 한파·강풍은 현장 동절기 옥외작업계획서·건설기계 작업계획서 기준</span></div>
+</section>
+<div id="days" class="days"><div class="muted"><span class="spin"></span> 예보를 불러오는 중…</div></div>
+<section class="card" style="margin-top:14px"><h2>시간별 예보 <small class="muted" id="ch-day"></small></h2><div id="chart"></div>
+  <p class="small muted">체감온도: 기상청 산출식(여름 = 기온·습도, 겨울 = 기온·풍속)으로 계산 · 예보 자료: Open-Meteo (여러 기상모델 통합). 공식 특보는 기상청 발표를 따르세요.</p></section>
+</main>
+<div id="doc"></div>
+<dialog id="dlg"><h3 id="d-t" style="margin:0 0 8px"></h3><pre id="d-txt"></pre><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="d-copy">📋 복사</button><button class="btn primary" id="d-close">닫기</button></div></dialog>
+<script type="module">
+import { fetchWx, loadCfg, saveCfg, DEF, dayName } from "./core.js";
+import { esc, toast } from "../lib/db.js";
+const $ = s => document.querySelector(s);
+let cfg = loadCfg(), wx = null, selDay = 0;
+const fmtH = hs => { if (!hs?.length) return ""; const r = []; let a = hs[0], p = hs[0]; for (const h of hs.slice(1).concat(99)) { if (h !== p + 1) { r.push(a === p ? `${a}시` : `${a}~${p + 1}시`); a = h; } p = h; } return r.join(", "); };
+
+async function load() {
+  $("#sub").textContent = `${cfg.name} · 작업시간 ${cfg.workFrom}~${cfg.workTo}시 기준`;
+  try { wx = await fetchWx(cfg); render(); } catch (e) { $("#days").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+function render() {
+  $("#days").innerHTML = wx.days.map((d, i) => `<div class="day" data-d="${i}">
+    <h3>${dayName(d.date, i)}</h3>
+    <div class="nums"><span>기온 <b>${d.tMin.toFixed(0)}~${d.tMax.toFixed(0)}℃</b></span><span>체감(작업) <b>${d.feelMin.toFixed(0)}~${d.feelMax.toFixed(0)}℃</b></span>
+      <span>순간풍속 <b>${d.gustMax.toFixed(1)}m/s</b></span><span>강수 <b>${d.rain.toFixed(1)}mm</b>${d.snow >= 0.1 ? ` · 눈 ${d.snow.toFixed(1)}cm` : ""}</span></div>
+    ${d.alerts.length ? d.alerts.map((a, k) => `<div class="al ${a.sev}"><b>${a.kind === "heat" ? "🔥" : a.kind === "cold" || a.kind === "coldplan" ? "🧊" : a.kind === "wind" ? "💨" : "🌧"} ${esc(a.title)}</b>
+      ${a.hours?.length ? `<div class="small">해당 시간: ${fmtH(a.hours)}</div>` : ""}<ul>${a.text.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <div class="acts">${acts(a).map(([id, t]) => `<button class="btn sm" data-act="${id}" data-d="${i}" data-a="${k}">${t}</button>`).join("")}</div></div>`).join("")
+      : `<div class="ok">✔ 작업기준 도달 없음</div>`}</div>`).join("");
+  chart(selDay);
+}
+const acts = a => a.kind === "heat" ? [["heatplan", "🖨 온열질환 예방계획"], ["heattbm", "📋 TBM 전달문"]]
+  : a.kind === "cold" || a.kind === "coldplan" ? [["coldplan", "🖨 동절기 옥외작업계획서"], ["coldedu", "📋 한랭질환 교육자료"]]
+  : a.kind === "wind" ? [["windmsg", "📋 강풍 작업중지 공지"]] : [["rainmsg", "📋 우천 TBM 전달문"]];
+
+/* 시간별 그래프 (SVG) */
+function chart(i) {
+  const d = wx.days[i]; $("#ch-day").textContent = "· " + dayName(d.date, i);
+  const hs = d.all, W = 1000, H = 200, L = 40, R = 40, T = 14, B = 26, x = k => L + k * (W - L - R) / 23;
+  const fs = hs.map(h => h.feel), lo = Math.floor(Math.min(...fs, ...hs.map(h => h.t)) - 2), hi = Math.ceil(Math.max(...fs, ...hs.map(h => h.t)) + 2), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const gm = Math.max(12, ...hs.map(h => h.gust)) * 1.1, yg = v => T + (1 - v / gm) * (H - T - B);
+  const line = (arr, f, col, dash = "") => `<polyline fill="none" stroke="${col}" stroke-width="2.5" ${dash ? `stroke-dasharray="${dash}"` : ""} points="${arr.map((h, k) => `${x(k)},${f(h)}`).join(" ")}"/>`;
+  const work = `<rect x="${x(cfg.workFrom)}" y="${T}" width="${x(cfg.workTo) - x(cfg.workFrom)}" height="${H - T - B}" fill="#eef4ff"/>`;
+  const windLine = `<line x1="${L}" x2="${W - R}" y1="${yg(cfg.wind)}" y2="${yg(cfg.wind)}" stroke="#f59e0b" stroke-dasharray="4 4"/><text x="${W - R + 3}" y="${yg(cfg.wind) + 4}" font-size="11" fill="#b45309">${cfg.wind}m/s</text>`;
+  const ticks = hs.map((h, k) => k % 3 ? "" : `<text x="${x(k)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#6b7280">${h.h}시</text>`).join("");
+  const yt = [lo, Math.round((lo + hi) / 2), hi].map(v => `<text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#6b7280">${v}℃</text>`).join("");
+  $("#chart").innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${work}${windLine}${ticks}${yt}
+    ${line(hs, h => y(h.t), "#94a3b8")}${line(hs, h => y(h.feel), "#dc2626")}${line(hs, h => yg(h.gust), "#2563eb", "6 4")}</svg>
+    <div class="small"><span style="color:#dc2626">━ 체감온도</span> · <span style="color:#94a3b8">━ 기온</span> · <span style="color:#2563eb">┅ 순간풍속</span> · <span style="background:#eef4ff;padding:0 4px">작업시간</span></div>`;
+}
+$("#days").addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) { const c = e.target.closest(".day"); if (c) { selDay = +c.dataset.d; chart(selDay); } return; }
+  const d = wx.days[+b.dataset.d], a = d.alerts[+b.dataset.a]; doAct(b.dataset.act, d, a, +b.dataset.d);
+});
+
+/* ---------- 자동 문서 ---------- */
+function showText(title, txt) { $("#d-t").textContent = title; $("#d-txt").textContent = txt; $("#dlg").showModal(); }
+$("#d-close").onclick = () => $("#dlg").close();
+$("#d-copy").onclick = async () => { try { await navigator.clipboard.writeText($("#d-txt").textContent); toast("복사했습니다"); } catch { toast("복사하지 못했습니다. 직접 선택해서 복사하세요"); } };
+function restPlan(level) { // 2시간마다 20분 (33℃ 이상), 35℃ 이상은 14~17시 조정
+  const out = [], f = cfg.workFrom, t = cfg.workTo;
+  for (let h = f + 2; h < t; h += 2) { if (h === 12) { out.push("12:00~13:00 점심·휴식"); continue; } out.push(`${String(h).padStart(2, "0")}:00~${String(h).padStart(2, "0")}:20 휴식 (그늘·물·염분)`); }
+  if (level === "경고") out.push("14:00~17:00 옥외 중작업 시간 조정·단축 (가능하면 오전으로 당김)");
+  if (level === "위험") out.push("14:00~17:00 옥외작업 중지 (긴급작업 제외), 취약근로자 옥외작업 배제");
+  return out;
+}
+function doAct(id, d, a, i) {
+  const dn = dayName(d.date, i), ds = d.date.replace(/-/g, ".");
+  if (id === "heattbm") return showText("폭염 TBM 전달문", `[${ds} 폭염 ${a.level}] 작업시간 최고 체감온도 ${d.feelMax.toFixed(1)}℃ 예보\n\n1. 휴식: ${restPlan(a.level).join(" / ")}\n2. 물은 목마르지 않아도 15~20분마다 한 컵씩, 염분 보충\n3. 두통·어지러움·메스꺼움·근육경련이 있으면 즉시 작업 중지하고 관리자에게 알림\n4. 쓰러진 동료 발견 시: 그늘로 옮기고 옷을 느슨하게, 시원한 물로 몸 식히기, 의식이 없으면 바로 119\n5. 고혈압·당뇨 등 민감군은 작업 전 혈압 측정, 2인 1조 작업\n6. 쿨토시·쿨조끼·통풍 안전모 착용, 휴게실(쉼터) 위치 확인`);
+  if (id === "windmsg") return showText("강풍 작업중지 공지", `[${ds} 강풍 예보 안내]\n작업시간 최대 순간풍속 ${d.gustMax.toFixed(1)}m/s 예보 (해당 시간: ${fmtH(a.hours) || "-"})\n\n■ 순간풍속 ${cfg.wind}m/s 이상 시 작업 중지\n - 이동식크레인·카고크레인 양중, 고소작업대(스카이·렌탈), 오거크레인\n - 타워크레인 설치·수리·점검·해체 (10m/s 초과), 타워크레인 운전 (20m/s 초과) — 산업안전보건기준에 관한 규칙 제37조\n■ 사전 조치\n - 자재·가설물·현수막 결속, 날림 우려 자재 정리\n - 분전반·컨테이너 문 잠금, 가설 케이블 고정 상태 확인\n■ 작업 재개: 풍속이 기준 아래로 내려간 뒤 장비·가설물 점검 후 재개`);
+  if (id === "rainmsg") return showText("우천 TBM 전달문", `[${ds} 비/눈 예보]\n1. 옥외 분전반 방수커버·누전차단기 작동 확인, 침수 우려 케이블 접속부 높이 확보\n2. 젖은 손·장갑으로 충전부·플러그 취급 금지, 절연장갑 착용\n3. 이동 통로 미끄럼 주의, 굴착면·가설 계단 점검\n4. 작업 종료 후 전동공구 건조 보관`);
+  if (id === "coldedu") return showText("한랭질환 예방 교육자료 (TBM)", `[${ds} 한파 — 작업시간 최저 체감온도 ${d.feelMin.toFixed(1)}℃]\n\n■ 한랭질환이란\n - 저체온증: 체온 35℃ 이하. 떨림 → 말이 어눌, 비틀거림, 졸림 → 의식 저하\n - 동상: 손·발·귀가 하얗거나 누렇게 변하고 감각이 없어짐\n - 동창: 0~10℃ 습한 추위에 피부가 붉게 붓고 가려움\n■ 예방\n - 따뜻한 옷 여러 겹, 방한모·방한장갑·방한화, 젖은 옷·장갑은 바로 갈아입기\n - ${a.level === "1단계" ? "50분 작업 / 10분 휴식" : "30분 작업 / 10분 휴식"}, 쉼터에서 몸 녹이기, 따뜻한 물 자주 마시기\n - 고혈압·당뇨·심혈관질환 등 민감군은 작업 전 혈압 측정, 2인 1조\n - 음주·흡연 후 옥외작업 금지\n■ 응급조치\n - 따뜻한 곳으로 옮기고 젖은 옷 제거, 담요로 감싸기\n - 동상 부위는 문지르지 말고 37~39℃ 물에 담그기\n - 의식 저하·호흡 이상은 즉시 119`);
+  if (id === "heatplan" || id === "coldplan") return printDoc(id, d, a, i);
+}
+function printDoc(id, d, a, i) {
+  const ds = d.date.replace(/-/g, ".");
+  if (id === "coldplan") {
+    const st = d.feelMin <= cfg.cold[2] ? 3 : d.feelMin <= cfg.cold[1] ? 2 : 1, ck = (n) => n === st || (st === 3 && n === 2) ? "■" : "□";
+    const items = ["작업 전 한랭질환 증상 및 응급처치 방법 근로자 전파", "옥외 작업 중 한파로부터 근로자를 보호하기 위한 근로자 휴게시설 설치", "30분 작업 / 10분 휴게시간 부여", "따뜻하고 깨끗한 물 제공 및 규칙적으로 마실 수 있도록 조치", "한파에 노출되는 근로자에게 한랭질환을 예방할 수 있는 방한용구 지급", "옥외 작업 인원 중 민감군 분류 및 지속적으로 관리"];
+    $("#doc").innerHTML = `<div class="pd"><h1>동절기 기간 옥외작업 계획서</h1>
+      <table><tr><th style="width:15%">Biz.P</th><td>(주)신보</td><th style="width:12%">작업일</th><td>${ds}</td><th>시공팀</th><th>안전보건팀</th><th>PM</th></tr><tr><th>예보</th><td colspan="3">최저기온 ${d.tMin.toFixed(1)}℃ · 작업시간 최저 체감온도 ${d.feelMin.toFixed(1)}℃ · 순간풍속 최대 ${d.gustMax.toFixed(1)}m/s</td><td style="height:40px"></td><td></td><td></td></tr></table>
+      <table><tr><th style="width:15%">작업내용</th><td style="height:34px"></td></tr><tr><th>작업사유</th><td style="height:34px"></td></tr><tr><th>작업장소</th><td style="height:34px"></td></tr></table>
+      <table><tr><th>동절기(옥외작업) 온도별 안전기준 — 시간대별 기온변화에 따라 적용기준 탄력적 운용</th></tr><tr><td>
+      <b>${st >= 2 ? "■" : "□"} 2단계(${cfg.cold[1]}℃ ~ ${cfg.cold[2] + 0.1}℃) 작업 시 안전대책</b><br>${items.map(t => `${st >= 2 ? "■" : "□"} ${t}`).join("<br>")}<br><br>
+      <b>${st === 3 ? "■" : "□"} 3단계(${cfg.cold[2]}℃ 이하) 작업 시 안전대책</b><br>${items.concat("고령근로자 및 취약근로자 옥외작업 금지").map(t => `${st === 3 ? "■" : "□"} ${t}`).join("<br>")}
+      ${st === 1 ? `<br><br><b>■ 1단계(${cfg.cold[0]}℃ ~ ${cfg.cold[1] + 0.1}℃): 50분 작업 / 10분 휴식, 핫팩 지급</b>` : ""}</td></tr>
+      <tr><th>그 외 안전대책 [세부적 기입]</th></tr><tr><td>* 작업 전 방한용품 확인 및 지급 * 민감군 작업 전 혈압측정 진행<br><br><br></td></tr></table>
+      <table><tr><th>구분</th><th>체감온도</th><th>권장 휴식시간</th><th>안전조회</th><th>보온대책</th><th>비고</th></tr>
+      <tr><td>정상</td><td>0 ~ ${cfg.cold[0] + 0.1}℃</td><td>50분 작업 / 10분 휴식</td><td>정상</td><td>-</td><td></td></tr>
+      <tr><td>1단계</td><td>${cfg.cold[0]} ~ ${cfg.cold[1] + 0.1}℃</td><td>50분 작업 / 10분 휴식</td><td>정상</td><td>핫팩</td><td></td></tr>
+      <tr><td>2단계</td><td>${cfg.cold[1]} ~ ${cfg.cold[2] + 0.1}℃</td><td>30분 작업 / 10분 휴식</td><td>자체 TBM</td><td>핫팩</td><td>옥외작업 중지</td></tr>
+      <tr><td>3단계</td><td>${cfg.cold[2]}℃ 이하</td><td>30분 작업 / 10분 휴식</td><td>자체 TBM</td><td>핫팩</td><td>전면작업 중지</td></tr></table>
+      <p style="font-size:10px">※ 예보는 Open-Meteo 자료와 기상청 체감온도 산출식으로 자동 작성. 당일 실측 기온으로 확인 후 적용.</p></div>`;
+  } else {
+    const plan = restPlan(a.level);
+    $("#doc").innerHTML = `<div class="pd"><h1>폭염 대비 온열질환 예방 계획 (위험성평가)</h1>
+      <table><tr><th style="width:15%">현장명</th><td>용인 FAB 1기 지원시설 건설공사</td><th style="width:12%">업체명</th><td>㈜신보</td></tr>
+      <tr><th>작업일</th><td>${ds}</td><th>폭염 단계</th><td>${esc(a.level)} (작업시간 최고 체감 ${d.feelMax.toFixed(1)}℃)</td></tr></table>
+      <table><tr><th style="width:4%">No</th><th style="width:26%">위험요인</th><th>안전대책</th><th style="width:8%">위험도</th><th style="width:12%">담당</th></tr>
+      <tr><td>1</td><td>고온 옥외작업 중 열사병·열탈진</td><td>체감 33℃ 이상 2시간마다 20분 이상 휴식, 그늘막·휴게시설 확보, 물·염분 비치</td><td>${a.level === "위험" || a.level === "경고" ? "상" : "중"}</td><td></td></tr>
+      <tr><td>2</td><td>오후(14~17시) 고온 시간대 중작업</td><td>${a.level === "위험" ? "옥외작업 중지 (긴급작업 제외)" : a.level === "경고" ? "작업시간 조정·단축, 중작업 오전 배치" : "작업 강도 조절, 순환 작업"}</td><td>중</td><td></td></tr>
+      <tr><td>3</td><td>민감군(고혈압·당뇨·고령·신규) 온열질환</td><td>작업 전 혈압 측정·건강상태 확인, 2인 1조, 옥외작업 배제 검토</td><td>중</td><td></td></tr>
+      <tr><td>4</td><td>보호구 착용으로 인한 체온 상승</td><td>통풍 안전모·쿨토시·쿨조끼 지급, 휴식 시 보호구 탈의</td><td>하</td><td></td></tr>
+      <tr><td>5</td><td>온열질환 발생 시 대응 지연</td><td>TBM 시 증상·응급조치 교육, 비상연락망·병원 위치 공유, 얼음팩 비치</td><td>중</td><td></td></tr></table>
+      <table><tr><th>휴식 시간표 (작업 ${cfg.workFrom}~${cfg.workTo}시)</th></tr><tr><td>${plan.map(x => "• " + esc(x)).join("<br>")}</td></tr></table>
+      <table><tr><th style="width:15%">작성</th><td style="height:40px"></td><th style="width:15%">검토</th><td></td><th style="width:15%">승인</th><td></td></tr></table>
+      <p style="font-size:10px">근거: 산업안전보건기준에 관한 규칙(체감온도 33℃ 이상 2시간 이내마다 20분 이상 휴식, 2025.7.17 시행) · 고용노동부 온열질환 예방 가이드. 예보 자동 작성, 당일 실측으로 확인 후 적용.</p></div>`;
+  }
+  setTimeout(() => print(), 200);
+}
+
+/* ---------- 설정 ---------- */
+function fillCfg() { $("#c-lat").value = cfg.lat; $("#c-lon").value = cfg.lon; $("#c-wf").value = cfg.workFrom; $("#c-wt").value = cfg.workTo; $("#c-heat").value = cfg.heat.join(", "); $("#c-cold").value = cfg.cold.join(", "); $("#c-cp").value = cfg.coldPlan; $("#c-wind").value = cfg.wind; }
+$("#b-cfg").onclick = () => { $("#cfg").hidden = !$("#cfg").hidden; fillCfg(); };
+$("#c-save").onclick = () => {
+  const nums = s => s.split(/[,\s]+/).filter(Boolean).map(Number);
+  cfg = { ...cfg, lat: +$("#c-lat").value, lon: +$("#c-lon").value, workFrom: +$("#c-wf").value, workTo: +$("#c-wt").value, heat: nums($("#c-heat").value), cold: nums($("#c-cold").value), coldPlan: +$("#c-cp").value, wind: +$("#c-wind").value };
+  if (cfg.heat.length !== 4 || cfg.cold.length !== 3) return toast("폭염은 4개, 한파는 3개 값을 쉼표로 넣어 주세요");
+  saveCfg(cfg); $("#cfg").hidden = true; load();
+};
+$("#c-reset").onclick = () => { cfg = { ...DEF }; saveCfg({}); fillCfg(); load(); };
+$("#b-re").onclick = load;
+load();
+</script></body></html>

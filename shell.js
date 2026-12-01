@@ -2,6 +2,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
 import { initRemind, loadRemind } from "./remind.js";
+import { fetchWx, dayName } from "./weather/core.js";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // 접속 비밀번호로 열리는 테이블용 (일정 등)
 let sbt = sb;
@@ -17,6 +18,11 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
    예) { id: "tbm", name: "TBM보고서", icon: "📋", url: "tbm/" }
    newWindow: true 를 붙이면 탭 대신 새 창으로 열림                                    */
 const MENUS = [
+  { name: "안전 AI 도구", items: [
+    { id: "photo", name: "사진 위험요인 분석", icon: "📷", url: "photo/" },
+    { id: "law", name: "법령·지침 질문", icon: "⚖", url: "law/" },
+    { id: "weather", name: "날씨 경보", icon: "🌤", url: "weather/" },
+  ] },
   { name: "바로가기", items: [
     { id: "ansim", name: "안심 (SK 안전관리)", icon: "🛡", url: "https://www.ansimpeople.com/", newWindow: true },
     { id: "erp", name: "신보 ERP", icon: "🏢", url: "https://nw.shinbonet.com:18800/erp/login/login.do", newWindow: true },
@@ -154,6 +160,19 @@ addEventListener("message", e => {
 });
 
 initRemind({ sb: sbt, toast, openTab });
+
+/* ================= 홈: 날씨 경보 ================= */
+async function loadWx() {
+  const el = $("#d-wx"); if (!el) return;
+  try {
+    const wx = await fetchWx(), days = wx.days.slice(0, 3);
+    el.innerHTML = days.map((d, i) => `<div class="wx-d"><b>${esc(dayName(d.date, i))}</b><span class="wx-n">${d.tMin.toFixed(0)}~${d.tMax.toFixed(0)}℃ · 풍속 ${d.gustMax.toFixed(0)}m/s</span>
+      ${d.alerts.length ? d.alerts.map(a => `<div class="wx-a ${a.sev}">${a.kind === "heat" ? "🔥" : a.kind === "wind" ? "💨" : a.kind === "rain" ? "🌧" : "🧊"} ${esc(a.title)}</div>`).join("") : `<div class="wx-a ok">✔ 작업기준 도달 없음</div>`}</div>`).join("");
+    const n = days.slice(0, 2).reduce((s, d) => s + d.alerts.filter(a => a.sev !== "info").length, 0);
+    $("#wx-n").textContent = n ? `경보 ${n}건` : ""; $("#wx-n").hidden = !n;
+  } catch (e) { el.innerHTML = `<div class="wx-a">예보를 불러오지 못했습니다</div>`; }
+}
+loadWx(); setInterval(loadWx, 30 * 60 * 1000);
 
 /* ================= 시작 ================= */
 await loadSite();

@@ -1,0 +1,43 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진 위험요인 분석</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../lib/ui.css"><link rel="stylesheet" href="style.css">
+</head><body><main>
+<div class="head noprint"><div><h1>📷 사진 위험요인 분석</h1><p class="sub">현장 사진을 올리면 AI가 위험요인을 찾아 표시하고, 지적서·개선요청서 초안을 만듭니다. 결과는 반드시 직접 확인한 뒤 사용하세요.</p></div>
+<div class="row"><button class="btn" id="b-hist">📁 점검 기록</button></div></div>
+
+<section class="card noprint" id="up">
+  <div class="row">
+    <label class="btn primary">📷 사진 찍기 / 올리기<input type="file" id="pick" accept="image/*" capture="environment" multiple hidden></label>
+    <span class="muted small">같은 장소 사진 최대 3장 · 사진은 분석할 때만 AI로 보내고, '기록 저장'을 눌러야 현장 DB에 저장됩니다</span>
+  </div>
+  <div id="thumbs" class="thumbs"></div>
+  <div class="row" style="margin-top:10px">
+    <label class="f">점검일<input type="date" id="f-date"></label>
+    <label class="f">구역<select id="f-zone"><option>1BL</option><option>2BL</option><option>3BL</option><option>4BL</option><option>HQ</option><option>공용부</option><option>기타</option></select></label>
+    <label class="f" style="flex:1;min-width:200px">장소·작업내용 (선택, 정확도가 올라갑니다)<input id="f-ctx" placeholder="예: 2BL B2F TCP#4 분전반 철거, 사다리 사용"></label>
+    <label class="f">점검자<input id="f-who" placeholder="이름" style="width:110px"></label>
+    <button class="btn primary" id="b-run" disabled>🔍 위험요인 분석</button>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <div class="card">
+    <div class="res-head"><h2>분석 결과 <small class="muted" id="r-scene"></small></h2>
+      <div class="row noprint"><button class="btn sm" id="b-copy">📋 안심 입력용 복사</button><button class="btn sm" id="b-print">🖨 지적서·개선요청서</button><button class="btn sm primary" id="b-save">💾 기록 저장</button></div></div>
+    <div class="res">
+      <div class="shot"><canvas id="cv"></canvas><div class="pager noprint" id="pager"></div></div>
+      <div class="hz"><div id="hz-list"></div><button class="btn sm noprint" id="b-addhz">＋ 위험요인 직접 추가</button>
+        <div id="r-more" class="small"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="hist" class="card" hidden>
+  <h2>점검 기록</h2>
+  <table class="t"><thead><tr><th>점검일</th><th>구역·장소</th><th>위험요인</th><th>최고 등급</th><th>상태</th><th></th></tr></thead><tbody id="h-body"></tbody></table>
+</section>
+</main>
+<div id="printArea"></div>
+<script type="module" src="app.js"></script>
+</body></html>
