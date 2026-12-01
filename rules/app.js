@@ -24,7 +24,7 @@ const SYN = {
 const TOPICS = [
   ["🪜", "사다리", "이동식 사다리 사다리식 통로", [["기준규칙", "추락의 방지"], ["기준규칙", "사다리식 통로"]], ["S-5-03"]],
   ["🏗", "고소작업대", "고소작업대 시저 스카이", [["기준규칙", "고소작업대"]], ["S-4-02 고소작업대 상부", "S-4-02 고소작업대(시저)", "S-4-02 고소작업대 작업 종료"]],
-  ["🕳", "개구부·난간", "개구부 안전난간 덮개", [["기준규칙", "개구부"], ["기준규칙", "안전난간"]], ["골든룰 ①"]],
+  ["🚧", "개구부·난간", "개구부 안전난간 덮개", [["기준규칙", "개구부"], ["기준규칙", "안전난간"]], ["골든룰 ①"]],
   ["🧱", "비계·말비계", "비계 작업발판 말비계 이동식비계", [["기준규칙", "작업발판의 구조"], ["기준규칙", "말비계"], ["기준규칙", "이동식비계"]], ["S-5-05", "S-5-04", "S-5-01 비계 설치 기준", "S-5-01 비계 설치·해체"]],
   ["🪢", "생명줄·안전대", "생명줄 안전대 부착설비 안전고리", [["기준규칙", "안전대의 부착설비"]], ["S-5-02"]],
   ["⚡", "감전·분전반", "감전 충전부 분전반 누전차단기 접지", [["기준규칙", "전기 기계ㆍ기구 등의 충전부 방호"], ["기준규칙", "누전차단기"], ["기준규칙", "전기 기계ㆍ기구의 접지"]], []],
@@ -111,7 +111,7 @@ function renderHero() {
   const g = BEL.find(e => e.title.includes("S-1-03")), g6 = BEL.find(e => e.title.includes("6가지"));
   if (!g) { $("#hero").innerHTML = ""; return; }
   const rules = g.items.filter(x => /^[①-⑤]/.test(x));
-  $("#hero").innerHTML = `<div class="hero"><span class="k">ONE STRIKE OUT</span><h3>현장 필수 안전수칙 (골든룰)</h3><ol>${rules.map(x => `<li>${esc(x.replace(/^[①-⑤]\s*/, ""))}</li>`).join("")}${g6 ? g6.items.slice(0, 3).map(x => `<li>${esc(x.replace(/^(추가|신설):\s*/, ""))}</li>`).join("") : ""}</ol><button class="more" id="h-more">위반하면? 제재 기준 보기</button></div>`;
+  $("#hero").innerHTML = `<div class="hero"><span class="k">ONE STRIKE OUT</span><h3>현장 필수 안전수칙 (골든룰)</h3><ol>${rules.map(x => `<li>${esc(x.replace(/^[①-⑤]\s*/, ""))}</li>`).join("")}</ol>${g6 ? `<div class="chg"><b>📢 변경 공지 (9/1 시행, 6가지로 변경)</b><ul>${g6.items.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join("")}</ul><small>최종 6가지 항목은 원청 공지로 확인하세요</small></div>` : ""}<button class="more" id="h-more">위반하면? 제재 기준 보기</button></div>`;
   $("#h-more").onclick = () => openBp(BP.findIndex(b => b.d === g.d && b.p === g.p));
 }
 TOPICS.forEach(([ic, n, q, lp, bpp]) => { const b = document.createElement("button"); b.className = "tile"; b.innerHTML = `<i>${ic}</i><b>${n}</b>`; b.onclick = () => go({ q, topic: n }); $("#tiles").append(b); });
