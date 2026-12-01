@@ -29,3 +29,19 @@ mark{background:#fde047;color:inherit;border-radius:2px;padding:0 1px}
 a.xref{color:var(--primary-d);text-decoration:underline dotted;cursor:pointer}
 .more{width:100%;margin-top:4px}
 .warnline{font-size:12px;color:#b45309;margin-top:6px}
+
+.topics button.must{background:#15803d;color:#fff}
+.easy{margin-top:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px}
+.easy .one{font-weight:700;font-size:15px;line-height:1.5;word-break:keep-all}
+.easy ul{margin:6px 0 0;padding-left:20px}.easy li{margin:3px 0;line-height:1.6;word-break:keep-all}
+.easy .enote{font-size:11px;color:var(--muted);margin-top:6px}
+b.num{color:#b91c1c;font-weight:800}
+.full .hang{margin:8px 0 2px}.full .hn{display:inline-block;font-weight:800;color:var(--primary-d);margin-right:2px}
+.full .ho{margin:3px 0 3px 18px;padding-left:10px;border-left:2px solid var(--line)}
+.full .mok{margin:2px 0 2px 38px;color:#374151}
+.full .rev{font-size:11px;color:var(--muted)}
+.full .tbl{font-family:ui-monospace,monospace;font-size:12px;white-space:pre;overflow-x:auto}
+.full{white-space:normal}
+#b-big[aria-pressed=true]{background:var(--ink);color:#fff}
+body.big .it .sn,body.big .full{font-size:17px}body.big .easy .one{font-size:19px}body.big .easy li{font-size:17px}
+body.big .it b.no{font-size:18px}body.big .it .t span{font-size:16px}

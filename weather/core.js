@@ -64,7 +64,7 @@ export function analyze(hours, cfg) {
       const hrs = work.filter(h => h.gust >= cfg.wind).map(h => h.h);
       d.alerts.push({ kind: "wind", sev: d.gustMax >= cfg.wind2 ? "danger" : "warn", title: `강풍 — 작업시간 최대 순간풍속 ${d.gustMax.toFixed(1)}m/s`,
         text: [`순간풍속 ${cfg.wind}m/s 이상: 이동식크레인·고소작업대(스카이·렌탈)·양중작업 중지 (현장 건설기계 작업계획서 작업중지 기준)`,
-          "순간풍속 10m/s 초과: 타워크레인 설치·수리·점검·해체 작업 중지 / 20m/s 초과: 타워크레인 운전 중지 (산업안전보건기준에 관한 규칙 제37조)",
+          "순간풍속 10m/s 초과: 타워크레인 설치·수리·점검·해체 작업 중지 / 15m/s 초과: 타워크레인 운전 중지 (산업안전보건기준에 관한 규칙 제37조)",
           "자재·가설물·분전반 문 결속, 날림 우려 자재 정리"], hours: hrs });
     }
     // 비·눈
