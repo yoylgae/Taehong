@@ -17,7 +17,18 @@ function readCookie(req, name) {
   return m ? decodeURIComponent(m[1]) : "";
 }
 
+// skeprules.vercel.app: 비밀번호 없이 공개. 단, 법령·원청기준 찾기에 필요한 파일만 열고 S-on 의 다른 화면·API 는 막음
+const RULES_OPEN = [/^\/rules\//, /^\/law\/(laws|easy)\.json$/, /^\/lib\/db\.js$/, /^\/config\.js$/, /^\/(logo|logo-mark|favicon)\.png$/];
+function rulesHost(request, url) {
+  if (url.pathname === "/" || url.pathname === "/index.html")
+    return new Response(null, { headers: { "x-middleware-rewrite": new URL("/rules/index.html" + url.search, url).toString() } });
+  if (RULES_OPEN.some(r => r.test(url.pathname))) return next();
+  const isPage = (request.headers.get("accept") || "").includes("text/html");
+  return isPage ? new Response(null, { status: 307, headers: { location: "/" } }) : new Response("Not found", { status: 404 });
+}
+
 export default async function middleware(request) {
+  if (new URL(request.url).hostname.startsWith("skeprules")) return rulesHost(request, new URL(request.url));
   const pw = process.env.SITE_PASSWORD;
   if (!pw) return next();                       // 비밀번호를 설정하지 않았으면 그냥 통과
   const url = new URL(request.url);
