@@ -1,6 +1,7 @@
 // AI 도우미 (사진 위험요인 분석 · 법령 질문)
 // - 접속 비밀번호(middleware.js)를 통과한 요청만 여기까지 옴
-// - 키: Vercel 환경변수 ANTHROPIC_API_KEY 가 있으면 Anthropic 직접, 없으면 Vercel AI Gateway(프로젝트 OIDC 토큰)
+// - 사진 분석: Vercel 환경변수 GEMINI_API_KEY 가 있으면 Google Gemini(무료 등급 가능)를 먼저 씀
+// - 그 밖에: ANTHROPIC_API_KEY 가 있으면 Anthropic 직접, 없으면 Vercel AI Gateway(프로젝트 OIDC 토큰)
 export const config = { maxDuration: 120 };
 
 const MODEL_DIRECT = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
@@ -22,6 +23,23 @@ async function claude(req, body) {
     headers: { authorization: "Bearer " + tok, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({ model: MODEL_GATEWAY, ...body }),
   });
+}
+
+// Gemini: 한도 초과(429)·모델 없음(404)이면 다음 모델로
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
+async function gemini(parts) {
+  let last = "";
+  for (const m of GEMINI_MODELS) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: "POST", headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 4000 } }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return { text: (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""), model: m };
+    last = `${m}: ${j?.error?.message || r.status}`;
+    if (![404, 429, 500, 503].includes(r.status)) break;
+  }
+  throw new Error("Gemini 오류 — " + last);
 }
 
 const PHOTO_PROMPT = (ctx) => `당신은 반도체 공장(FAB) 지원시설 건설현장의 경력 많은 안전관리자입니다. 공종: 가설전기(MESH·접지, 임시동력·ELP배관, 분전반, 케이블 포설·단말, 철거).
@@ -58,6 +76,15 @@ export default async function handler(req, res) {
     if (task === "photo") {
       const imgs = (body.images || []).slice(0, 3).filter(s => typeof s === "string" && s.startsWith("data:image/"));
       if (!imgs.length) return res.status(400).json({ error: "사진이 없습니다" });
+      if (process.env.GEMINI_API_KEY) {
+        const parts = imgs.map(d => { const [h, b64] = d.split(","); return { inline_data: { mime_type: h.slice(5, h.indexOf(";")), data: b64 } }; });
+        parts.push({ text: PHOTO_PROMPT(String(body.context || "").slice(0, 600)) + "\n\n(좌표 표기: 각 위험요인에 box 대신 box_2d 를 [ymin, xmin, ymax, xmax] 0~1000 정수로 적어도 됩니다.)" });
+        const g = await gemini(parts);
+        let out; try { const t = g.text.trim().replace(/^```(json)?/, "").replace(/```$/, ""); out = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { return res.status(502).json({ error: "AI 답을 읽지 못했습니다", raw: g.text.slice(0, 2000) }); }
+        for (const h of out.hazards || []) if (!Array.isArray(h.box) && Array.isArray(h.box_2d) && h.box_2d.length === 4) { const [y1, x1, y2, x2] = h.box_2d; h.box = [x1, y1, x2, y2]; }
+        out.model = g.model;
+        return res.status(200).json(out);
+      }
       const content = imgs.map(d => { const [h, b64] = d.split(","); return { type: "image", source: { type: "base64", media_type: h.slice(5, h.indexOf(";")), data: b64 } }; });
       content.push({ type: "text", text: PHOTO_PROMPT(String(body.context || "").slice(0, 600)) });
       const r = await claude(req, { max_tokens: 4000, messages: [{ role: "user", content }, { role: "assistant", content: "{" }] });
