@@ -18,7 +18,7 @@ function poster(small) {
     <h1>신규 채용자<br><em>안전교육 문진표</em> 작성</h1>
     <p class="pst-sub">안전준수 서약서 · 건강문진표 · 근골격계 조사표</p>
     <div class="pst-qr"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>${qrSvg()}<div class="pst-cam">📱 휴대폰 카메라로 찍으세요</div></div>
-    <ol class="pst-steps"><li><b>1</b><span>📷</span>카메라로<br>QR 찍기</li><li><b>2</b><span>✍️</span>서약·건강문진<br>작성 (약 10분)</li><li><b>3</b><span>🖊</span>손가락 서명 후<br>제출</li></ol>
+    <ol class="pst-steps"><li><b>1</b><span>📷</span>카메라로<br>QR 찍기</li><li><b>2</b><span>✍️</span>서약·건강문진<br>작성 (약 5분)</li><li><b>3</b><span>🖊</span>손가락 서명 후<br>제출</li></ol>
     <p class="pst-lang">New worker? Scan to fill in the safety form · 新员工请扫码填写 · Người lao động mới: quét mã để điền</p>
     <div class="pst-foot"><span>QR이 안 되면 <b>skeprules.vercel.app</b> → <b>🆕 신규 채용자</b></span><span>모르는 항목은 안전담당자에게 물어보세요</span></div>
   </div>`;
