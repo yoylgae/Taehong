@@ -87,7 +87,7 @@ const fileName = r => `11. 신규채용자 안전보건교육_${r.name}_${(r.dat
 async function downloadXlsx(r) {
   const { wb } = await filledBook(r), buf = await wb.xlsx.writeBuffer();
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-  a.download = fileName(r); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  a.download = fileName(r); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 let cur = null;
 async function openForm(id) {
@@ -102,18 +102,18 @@ async function openForm(id) {
 }
 function fitPages() {
   const W = $("#fv-body").clientWidth - 24;
-  document.querySelectorAll("#fv .xw").forEach(x => { x.style.zoom = 1; const s = Math.min(1, W / x.offsetWidth); x.style.zoom = s; });
+  document.querySelectorAll("#fv .xw").forEach(x => { x.style.zoom = Math.min(1, W / x.querySelector("table").offsetWidth); });
 }
 addEventListener("resize", () => { if (!$("#fv").hidden) fitPages(); });
 $("#fv-x").onclick = () => { $("#fv").hidden = true; document.body.classList.remove("fv-open"); };
 $("#fv-dl").onclick = () => cur && downloadXlsx(cur).catch(e => toast(e.message));
+// A4(여백 10mm) 한 장에 맞춤: 190mm×277mm ≈ 718×1046px — 버튼·Ctrl+P 모두
+function fitPrint() { document.querySelectorAll("#fv .xw").forEach(x => { const t = x.querySelector("table"); x.style.zoom = Math.min(718 / t.offsetWidth, 1040 / t.offsetHeight); }); }
+addEventListener("beforeprint", () => { if (!$("#fv").hidden) fitPrint(); });
+addEventListener("afterprint", () => { if (!$("#fv").hidden) fitPages(); });
 $("#fv-print").onclick = async () => {
   await Promise.all([...document.querySelectorAll("#fv img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
-  // A4(여백 10mm) 한 장에 맞춤: 190mm×277mm ≈ 718×1046px
-  const old = [];
-  document.querySelectorAll("#fv .xw").forEach(x => { old.push(x.style.zoom); x.style.zoom = 1; x.style.zoom = Math.min(718 / x.offsetWidth, 1040 / x.offsetHeight); });
   window.print();
-  document.querySelectorAll("#fv .xw").forEach((x, i) => x.style.zoom = old[i]);
 };
 
 /* 명단 엑셀 (신규교육 신청서·출입인원 관리용) */
