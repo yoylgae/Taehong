@@ -207,16 +207,6 @@ async function loadDocs() {
 }
 loadDocs(); setInterval(loadDocs, 30 * 60 * 1000);
 
-/* ================= 홈: 배경 사진 ================= */
-(async () => {
-  try {
-    const { data } = await sbt.from("form_tpl").select("b64").eq("key", "home_bg").maybeSingle();
-    if (!data?.b64) return;
-    const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(data.b64), c => c.charCodeAt(0))], { type: "image/jpeg" }));
-    $("#home").style.setProperty("--home-bg", `url("${u}")`); $("#home").classList.add("has-bg");
-  } catch {}
-})();
-
 /* ================= 홈: 상자 배치 (끌어서 옮기기, 이 브라우저에 저장) ================= */
 const LAY_KEY = "pms.homeLayout";
 const cols = () => [...document.querySelectorAll("#dash-grid > .col")];

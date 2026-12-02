@@ -244,11 +244,9 @@ a.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,24,40,.08)}
 }
 
 /* 홈 배경 사진 + 상자 배치 편집 */
-#home.has-bg{background:linear-gradient(180deg,rgba(10,14,28,.78) 0,rgba(10,14,28,.45) 260px,rgba(10,14,28,.62) 100%),var(--home-bg) center 30%/cover no-repeat fixed}
-#home.has-bg .dash-head h1{color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
-#home.has-bg .dash-head .sub{color:#e5e7eb}
-#home.has-bg .card{background:rgba(255,255,255,.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(255,255,255,.6)}
-#home.has-bg .lay-tip{color:#fff}
+/* 홈 배경: 신보 마크 워터마크 */
+.content::before{content:"";position:absolute;inset:0;background:url(/shinbo-mark.svg) center 58%/min(440px,62%) no-repeat;opacity:.07;pointer-events:none}
+.pane[data-pane="home"]{z-index:0}
 .lay-act{display:flex;gap:6px}
 .lay-tip{margin:-10px 0 14px;font-size:13px;color:var(--muted)}
 .card-h .grip{display:none;cursor:grab;font-size:18px;color:#94a3b8;margin-right:8px;user-select:none;touch-action:none}
