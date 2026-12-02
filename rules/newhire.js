@@ -33,7 +33,7 @@ export function mountNewhire(box, api) {
   const ck = (k, text) => `<label class="ck"><input type="checkbox" data-c="${k}" ${d[k] ? "checked" : ""}><span>${text}</span></label>`;
 
   function view() {
-    const head = `<div class="nh-top"><button class="nh-x" data-x="exit">✕</button><div><b>신규채용자 서약서·건강문진</b><small>${step + 1}/${STEPS.length} · ${STEPS[step]}</small></div></div><div class="nh-bar"><i style="width:${(step + 1) / STEPS.length * 100}%"></i></div>`;
+    const head = `<div class="nh-top"><button class="nh-x" data-x="exit">✕</button><div><b>신규채용자 서약서·건강문진</b><small>${step < STEPS.length ? `${step + 1}/${STEPS.length} · ${STEPS[step]}` : "제출 완료"}</small></div></div><div class="nh-bar"><i style="width:${Math.min(1, (step + 1) / STEPS.length) * 100}%"></i></div>`;
     let body = "";
     if (step === 0) body = `<p class="nh-p">신규채용자 안전보건교육 때 작성하는 <b>안전준수서약서·건강문진표·근골격계 증상조사표</b>입니다. 교육 담당자가 알려 주는 <b>현장 코드</b>를 넣고 시작하세요.</p>
       ${field("code", "현장 코드 (숫자 4자리)", 'inputmode="numeric" maxlength="8" autocomplete="off"', true)}${field("company", "소속 회사", 'placeholder="예: (주)신보"', true)}
