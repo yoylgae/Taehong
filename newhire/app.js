@@ -6,19 +6,10 @@ const ST = [["edu", "신규교육", "ck"], ["msds", "MSDS", "ck"], ["checkup", "
 let rows = [], code = "";
 
 async function loadCode() {
-  const { data, error } = await sb.from("newhire_settings").select("code").eq("id", 1).single();
-  if (error) { $("#code").textContent = "오류"; return; }
-  code = data.code; $("#code").textContent = code;
   try { const q = qrcode(0, "M"); q.addData("https://skeprules.vercel.app/?tab=new"); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); } catch {}
 }
-$("#b-code").onclick = async () => {
-  const n = prompt("새 현장 코드 (숫자 4~8자리)", String(Math.floor(1000 + Math.random() * 9000)));
-  if (!n) return; if (!/^\d{4,8}$/.test(n)) return toast("숫자 4~8자리로 넣어 주세요");
-  const { error } = await sb.from("newhire_settings").update({ code: n }).eq("id", 1);
-  if (error) return toast("저장 실패: " + error.message); code = n; $("#code").textContent = n; toast("코드를 바꿨습니다");
-};
 $("#b-share").onclick = () => {
-  const t = `[신규채용자 서약서·건강문진 작성 안내]\n1. 휴대폰으로 https://skeprules.vercel.app/?tab=new 접속\n2. 현장 코드 ${code} 입력\n3. 인적사항 → 서약 → 동의 → 건강문진 → 근골격계 → 보호구·서명 순서로 작성 후 제출\n※ 작성한 내용은 현장 안전관리자만 봅니다.`;
+  const t = `[신규채용자 서약서·건강문진 작성 안내]\n1. 휴대폰으로 https://skeprules.vercel.app/?tab=new 접속\n2. 첫 화면 "🆕 신규 채용자" 누르기\n3. 인적사항 → 서약 → 동의 → 건강문진 → 근골격계 → 보호구·서명 순서로 작성 후 제출\n※ 작성한 내용은 현장 안전관리자만 봅니다.`;
   navigator.clipboard?.writeText(t).then(() => toast("복사했습니다 — 카톡에 붙여넣으세요"), () => prompt("복사해서 쓰세요", t));
 };
 
