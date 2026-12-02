@@ -1,6 +1,6 @@
 // 신규채용자 관리 (S-on, 비밀번호 보호) — skeprules 제출본 열람·처리 현황·원청 양식 인쇄·명단 엑셀
 import { sb, esc, toast } from "../lib/db.js";
-import { PLEDGE, MSDS, PPE } from "../rules/newhire.js";
+import { fillWorkbook, addSigns, renderSheet } from "./form.js";
 const $ = s => document.querySelector(s);
 const ST = [["edu", "신규교육", "ck"], ["msds", "MSDS", "ck"], ["checkup", "건강검진", ["미정", "예약", "완료", "제외(단기)"]], ["ppe", "보호구", "ck"], ["ansim", "안심앱", "ck"], ["seis", "출입등록", "ck"]];
 let rows = [], code = "";
@@ -45,7 +45,7 @@ function render() {
       <td class="nm"><b>${esc(r.name)}</b><small>${esc(r.phone)}</small></td><td>${esc(r.company)}<br><span class="muted small">${esc(r.job)}</span></td><td>${d.age ?? "-"}</td>
       <td>${flags(r).map(([t, c]) => `<span class="flag ${c}">${esc(t)}</span>`).join("") || '<span class="muted small">-</span>'}</td>
       ${ST.map(([k, , t]) => `<td>${t === "ck" ? `<input type="checkbox" data-s="${k}" ${stVal(r, k) ? "checked" : ""}>` : `<select data-s="${k}">${t.map(o => `<option ${stVal(r, k) === o ? "selected" : ""}>${o}</option>`).join("")}</select>`}</td>`).join("")}
-      <td><button class="btn sm" data-x="print">🖨 서류</button> <button class="btn sm danger" data-x="del">삭제</button></td></tr>`;
+      <td><button class="btn sm" data-x="print">📄 양식 보기</button> <button class="btn sm" data-x="xlsx">⬇ 엑셀</button> <button class="btn sm danger" data-x="del">삭제</button></td></tr>`;
   }).join("") : `<tr><td colspan="12" class="muted" style="text-align:center;padding:30px">아직 제출한 사람이 없습니다. 위 코드와 주소를 신규 근로자에게 알려 주세요.</td></tr>`;
 }
 $("#tbl").addEventListener("change", async e => {
@@ -64,57 +64,57 @@ $("#tbl").addEventListener("click", async e => {
     const { error } = await sb.from("newhire").delete().eq("id", r.id); if (error) return toast("삭제 실패: " + error.message);
     rows = rows.filter(x => x !== r); render(); toast("지웠습니다");
   }
-  if (b.dataset.x === "print") printForm(r.id);
+  if (b.dataset.x === "print") openForm(r.id);
+  if (b.dataset.x === "xlsx") downloadXlsx(r).catch(e => toast(e.message));
 });
 ["#q", "#f-todo"].forEach(s => $(s).oninput = render); $("#f-range").onchange = load;
 
-/* 원청 양식 모양으로 인쇄 (서명 포함) */
-async function printForm(id) {
-  const { data: r, error } = await sb.from("newhire").select("*").eq("id", id).single(); if (error) return toast(error.message);
-  const d = r.data || {}, D = new Date(d.submitted || r.created_at), ymd = `${D.getFullYear()}년 ${D.getMonth() + 1}월 ${D.getDate()}일`;
-  const b = r.birth ? r.birth.split("-") : ["", "", ""], sg = `<img src="${r.sign}" alt="서명">`, j = a => (a || []).join(", ") || "-";
-  const yn = (v, o) => v === o ? "■" : "□";
-  $("#print").innerHTML = `
-  <div class="pg"><h2>신규채용자 안전준수서약서 및 건강문진표</h2>
-   <h3>1. 인적사항</h3><table><tr><th>성명</th><td>${esc(r.name)}</td><th>생년월일</th><td>${b[0]}년 ${b[1]}월 ${b[2]}일</td><th>나이</th><td>${d.age ?? ""}세</td><th>혈액형</th><td>${esc(d.blood || "")}형</td></tr>
-    <tr><th>주소</th><td colspan="5">${esc(d.addr || "")}</td><th>본인 연락처</th><td>${esc(r.phone)}</td></tr>
-    <tr><th>가족/연락처</th><td>${esc(d.fam_name || "")}</td><th>가족 연락처</th><td colspan="3">${esc(d.fam_phone || "")}</td><th>관계</th><td>${esc(d.fam_rel || "")}</td></tr>
-    <tr><th>기초안전보건교육 이수일</th><td>${esc(d.basic_edu || "")}</td><th>직종</th><td colspan="3">${esc(r.job)}</td><th>과거 산재</th><td>${esc(d.injury || "")}</td></tr></table>
-   ${d.foreign === "예" ? `<h3>1-1. 외국인 근로자</h3><table><tr><th>국적</th><td>${esc(d.nation || "")}</td><th>비자</th><td>${esc(d.visa || "")}</td><th>건설업 취업인정증</th><td>${esc(d.permit || "")}</td></tr></table>` : ""}
-   <h3>2. 안전보건교육 및 준수서약서</h3><ol>${PLEDGE.map(x => `<li>${esc(x)}</li>`).join("")}</ol><div>※ 위 준수 사항을 위반하여 재해 발생 시, 당사 『사고발생시 제재기준 매뉴얼』에 따라 회사의 조치를 따릅니다. ${d.pledge ? "■ 확인" : "□"}</div>
-   <h3>3. 물질안전보건교육 (MSDS)</h3><div>${MSDS.items.map(x => "○ " + esc(x)).join("  ")}<br>해당 물질: ${esc(MSDS.subs)} — 교육 이수 ${d.msds ? "■" : "□"}</div>
-   <h3>4. 개인보호구 지급 현황</h3><table><tr><th>보호구</th>${PPE.map(x => `<th>${x}</th>`).join("")}<th>기타</th></tr><tr><th>지급 확인</th>${PPE.map(x => `<td class="sg">${(d.ppe || []).includes(x) ? sg : ""}</td>`).join("")}<td>${esc(d.ppe_etc || "")}</td></tr></table>
-   <p>상기 본인은 신규채용자 안전보건교육을 수강하였으며, 현장에서 작업 중 산업안전보건법에 의거한 안전규정 및 당사 안전수칙을 준수할 것을 서약합니다.</p>
-   <table><tr><th>일자</th><td>${ymd}</td><th>회사명</th><td>${esc(r.company)}</td><th>성명</th><td>${esc(r.name)}</td><th>서명</th><td class="sg">${sg}</td></tr></table>
-   <h3>개인정보 수집·활용 동의</h3><table><tr><th>응급처치(수혈 등) 고지 동의</th><td>${d.c_transfusion ? "■ 동의" : "□"}</td><th>개인정보 수집·활용</th><td>${yn(d.c_privacy, "동의함")} 동의함 ${yn(d.c_privacy, "동의 안함")} 동의 안함</td></tr>
-    <tr><th>제3자 제공</th><td>${yn(d.c_third, "동의함")} 동의함 ${yn(d.c_third, "동의 안함")} 동의 안함</td><th>민감정보 수집·이용</th><td>${yn(d.c_sensitive, "동의함")} 동의함 ${yn(d.c_sensitive, "동의 안함")} 동의 안함</td></tr>
-    <tr><th>동의자</th><td>${esc(r.name)}</td><th>서명</th><td class="sg">${sg}</td></tr></table></div>
-  <div class="pg"><h2>근로자 건강 문진표</h2>
-   <table><tr><th>성명</th><td>${esc(r.name)}</td><th>혈액형</th><td>${esc(d.blood || "")}</td><th>혈압(최고/최저)</th><td>${esc(d.bp_sys || "")} / ${esc(d.bp_dia || "")} mmHg</td></tr>
-    <tr><th>뇌심혈관계</th><td colspan="3">${j(d.cardio)} ${esc(d.cardio_etc || "")}</td><th>약물</th><td>${esc(d.cardio_med || "")}</td></tr>
-    <tr><th>근골격계</th><td colspan="3">${j(d.msk)} ${esc(d.msk_etc || "")}</td><th>약물</th><td>${esc(d.msk_med || "")}</td></tr>
-    <tr><th>호흡기·이비인후과</th><td colspan="3">${j(d.resp)} ${esc(d.resp_etc || "")}</td><th>약물</th><td>${esc(d.resp_med || "")}</td></tr>
-    <tr><th>그 외 질환</th><td colspan="3">${esc(d.other_dis || "없음")}</td><th>약물</th><td>${esc(d.other_med || "")}</td></tr>
-    <tr><th>음주</th><td colspan="5">1주일 평균 ${esc(d.drink || "")} ${d.drink_amt ? " · 1회 " + esc(d.drink_amt) : ""}</td></tr>
-    <tr><th>흡연</th><td colspan="5">${esc(d.smoke || "")}${d.smoke === "흡연" ? ` (총 ${esc(d.smoke_y || "")}년, 하루 ${esc(d.smoke_n || "")}개비)` : ""}</td></tr>
-    <tr><th>피하고 싶은 작업</th><td colspan="5">${d.avoid === "있음" ? `작업: ${esc(d.avoid_work || "")} / 사유: ${esc(d.avoid_why || "")}` : "없음"}</td></tr></table>
-   <p class="right">본인의 문진표 작성이 사실과 틀림없음을 확인합니다. ${ymd} &nbsp; 성명 ${esc(r.name)} <span class="sg">${sg}</span></p>
-   <h2 style="margin-top:20px">근골격계질환 증상조사표</h2>
-   <table><tr><th>성명</th><td>${esc(r.name)}</td><th>생년월일</th><td>${esc(r.birth || "")}</td><th>나이</th><td>${d.age ?? ""}세</td><th>성별</th><td>${esc(d.gender || "")}</td></tr>
-    <tr><th>소속</th><td colspan="3">${esc(r.company)}</td><th>직종</th><td colspan="3">${esc(r.job)}</td></tr>
-    <tr><th>현재 작업</th><td colspan="7">${esc(d.work_now || "")}</td></tr>
-    <tr><th>건설업 총경력</th><td>${esc(d.career_all || "")}년</td><th>현 사업장</th><td>${esc(d.career_site || "")}년</td><th>1일 근무</th><td>${esc(d.work_h || "")}시간</td><th>휴식</th><td>${esc(d.rest || "")}</td></tr>
-    <tr><th>1) 여가·취미</th><td colspan="7">${j(d.hobby)} ${esc(d.hobby_etc || "")}</td></tr>
-    <tr><th>2) 가사노동</th><td colspan="7">${esc(d.housework || "")}</td></tr>
-    <tr><th>3) 진단 질병</th><td colspan="7">${esc(d.diag_yn || "")}${d.diag_yn === "예" ? ` — ${j(d.diag)} (${esc(d.diag_state || "")})` : ""}</td></tr>
-    <tr><th>4) 과거 상해</th><td colspan="7">${esc(d.hurt_yn || "")}${d.hurt_yn === "예" ? " — " + j(d.hurt) : ""}</td></tr>
-    <tr><th>5) 육체적 부담</th><td colspan="7">${esc(d.burden || "")}</td></tr>
-    <tr><th>6) 1년 내 통증</th><td colspan="7">${esc(d.pain_yn || "")}${d.pain_yn === "예" ? " — " + j(d.pain) : ""}</td></tr>
-    <tr><th>7) 피하고 싶은 작업</th><td colspan="7">${d.avoid === "있음" ? `${esc(d.avoid_work || "")} / 사유: ${esc(d.avoid_why || "")}` : "아니오"}</td></tr></table>
-   <p class="right">본인의 문진표 작성이 사실과 틀림없음을 확인합니다. ${ymd} &nbsp; 성명 ${esc(r.name)} <span class="sg">${sg}</span></p></div>`;
-  await Promise.all([...document.querySelectorAll("#print img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
-  window.print();
+/* 원청 양식(엑셀 원본) 그대로 채워서 보기·인쇄·엑셀 받기 */
+let tplBuf = null;
+async function filledBook(r) {
+  if (!window.ExcelJS) throw new Error("엑셀 도구를 불러오지 못했습니다");
+  if (!tplBuf) {
+    const { data, error } = await sb.from("form_tpl").select("b64").eq("key", "newhire").single();
+    if (error || !data) throw new Error("원본 양식을 불러오지 못했습니다");
+    tplBuf = Uint8Array.from(atob(data.b64), c => c.charCodeAt(0));
+  }
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(tplBuf.slice().buffer);
+  const signs = fillWorkbook(wb, r);
+  if (r.sign) { const m = /^data:image\/(\w+);base64,(.*)$/.exec(r.sign); if (m) addSigns(wb, signs, wb.addImage({ base64: m[2], extension: m[1] === "jpeg" ? "jpeg" : "png" })); }
+  return { wb, signs };
 }
+const fileName = r => `11. 신규채용자 안전보건교육_${r.name}_${(r.data?.submitted || r.created_at).slice(0, 10)}.xlsx`;
+async function downloadXlsx(r) {
+  const { wb } = await filledBook(r), buf = await wb.xlsx.writeBuffer();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  a.download = fileName(r); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+let cur = null;
+async function openForm(id) {
+  const { data: r, error } = await sb.from("newhire").select("*").eq("id", id).single(); if (error) return toast(error.message);
+  cur = r; $("#fv-t").textContent = `${r.name} · 신규채용자 안전보건교육 양식`; $("#fv-body").innerHTML = '<p class="muted" style="padding:30px;text-align:center">원본 양식에 채우는 중…</p>'; $("#fv").hidden = false; document.body.classList.add("fv-open");
+  try {
+    const { wb, signs } = await filledBook(r), [s1, s2] = wb.worksheets;
+    const pages = [renderSheet(wb, s1, signs, null, 1, 51), renderSheet(wb, s1, signs, null, 52, 100), renderSheet(wb, s2, signs, null, 1, 47)];
+    $("#fv-body").innerHTML = pages.map(h => `<div class="fpg">${h}</div>`).join("");
+    fitPages();
+  } catch (e) { $("#fv-body").innerHTML = `<p style="padding:30px;color:#b91c1c">${esc(e.message)}</p>`; }
+}
+function fitPages() {
+  const W = $("#fv-body").clientWidth - 24;
+  document.querySelectorAll("#fv .xw").forEach(x => { x.style.zoom = 1; const s = Math.min(1, W / x.offsetWidth); x.style.zoom = s; });
+}
+addEventListener("resize", () => { if (!$("#fv").hidden) fitPages(); });
+$("#fv-x").onclick = () => { $("#fv").hidden = true; document.body.classList.remove("fv-open"); };
+$("#fv-dl").onclick = () => cur && downloadXlsx(cur).catch(e => toast(e.message));
+$("#fv-print").onclick = async () => {
+  await Promise.all([...document.querySelectorAll("#fv img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
+  // A4(여백 10mm) 한 장에 맞춤: 190mm×277mm ≈ 718×1046px
+  const old = [];
+  document.querySelectorAll("#fv .xw").forEach(x => { old.push(x.style.zoom); x.style.zoom = 1; x.style.zoom = Math.min(718 / x.offsetWidth, 1040 / x.offsetHeight); });
+  window.print();
+  document.querySelectorAll("#fv .xw").forEach((x, i) => x.style.zoom = old[i]);
+};
 
 /* 명단 엑셀 (신규교육 신청서·출입인원 관리용) */
 $("#b-xlsx").onclick = () => {
