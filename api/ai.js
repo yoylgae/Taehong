@@ -27,11 +27,12 @@ async function claude(req, body) {
 
 // Gemini: 한도 초과(429)·모델 없음(404)이면 다음 모델로
 const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
+const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.EMINI_API_KEY; // 대시보드 입력 시 G 가 빠진 이름도 받음
 async function gemini(parts) {
   let last = "";
   for (const m of GEMINI_MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: "POST", headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
+      method: "POST", headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 4000 } }),
     });
     const j = await r.json().catch(() => ({}));
@@ -76,7 +77,7 @@ export default async function handler(req, res) {
     if (task === "photo") {
       const imgs = (body.images || []).slice(0, 3).filter(s => typeof s === "string" && s.startsWith("data:image/"));
       if (!imgs.length) return res.status(400).json({ error: "사진이 없습니다" });
-      if (process.env.GEMINI_API_KEY) {
+      if (GEMINI_KEY) {
         const parts = imgs.map(d => { const [h, b64] = d.split(","); return { inline_data: { mime_type: h.slice(5, h.indexOf(";")), data: b64 } }; });
         parts.push({ text: PHOTO_PROMPT(String(body.context || "").slice(0, 600)) + "\n\n(좌표 표기: 각 위험요인에 box 대신 box_2d 를 [ymin, xmin, ymax, xmax] 0~1000 정수로 적어도 됩니다.)" });
         const g = await gemini(parts);
