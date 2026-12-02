@@ -6,8 +6,29 @@ const ST = [["edu", "신규교육", "ck"], ["msds", "MSDS", "ck"], ["checkup", "
 let rows = [], code = "";
 
 async function loadCode() {
-  try { const q = qrcode(0, "M"); q.addData("https://skeprules.vercel.app/?tab=new"); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); } catch {}
+  try { const q = qrcode(0, "M"); q.addData("https://skeprules.vercel.app/?tab=new"); q.make(); $("#qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); $("#qr").title = "누르면 출력용 안내문"; $("#qr").onclick = () => $("#b-poster").click(); } catch {}
 }
+/* ── QR 안내문 (출력용) ── */
+const NEW_URL = "https://skeprules.vercel.app/?tab=new";
+const qrSvg = () => { const q = qrcode(0, "H"); q.addData(NEW_URL); q.make(); return q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); };
+function poster(small) {
+  return `<div class="pst${small ? " sm" : ""}">
+    <div class="pst-top"><img src="/shinbo-mark.svg" alt=""><span>(주)신보 · 안전보건</span></div>
+    <div class="pst-new">🆕 처음 오신 분</div>
+    <h1>신규 채용자<br><em>안전교육 문진표</em> 작성</h1>
+    <p class="pst-sub">안전준수 서약서 · 건강문진표 · 근골격계 조사표</p>
+    <div class="pst-qr"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>${qrSvg()}<div class="pst-cam">📱 휴대폰 카메라로 찍으세요</div></div>
+    <ol class="pst-steps"><li><b>1</b><span>📷</span>카메라로<br>QR 찍기</li><li><b>2</b><span>✍️</span>서약·건강문진<br>작성 (약 10분)</li><li><b>3</b><span>🖊</span>손가락 서명 후<br>제출</li></ol>
+    <p class="pst-lang">New worker? Scan to fill in the safety form · 新员工请扫码填写 · Người lao động mới: quét mã để điền</p>
+    <div class="pst-foot"><span>QR이 안 되면 <b>skeprules.vercel.app</b> → <b>🆕 신규 채용자</b></span><span>모르는 항목은 안전담당자에게 물어보세요</span></div>
+  </div>`;
+}
+function drawPoster() { const n = +$("#pv-size").value; $("#pv-sheet").className = "sheet n" + n; $("#pv-sheet").innerHTML = n === 1 ? poster(false) : Array(4).fill(poster(true)).join(""); }
+$("#b-poster").onclick = () => { drawPoster(); $("#pv").hidden = false; document.body.classList.add("pv-open"); };
+$("#pv-size").onchange = drawPoster;
+$("#pv-x").onclick = () => { $("#pv").hidden = true; document.body.classList.remove("pv-open"); };
+$("#pv-print").onclick = () => window.print();
+
 $("#b-share").onclick = () => {
   const t = `[신규채용자 서약서·건강문진 작성 안내]\n1. 휴대폰으로 https://skeprules.vercel.app/?tab=new 접속\n2. 첫 화면 "🆕 신규 채용자" 누르기\n3. 인적사항 → 서약 → 동의 → 건강문진 → 근골격계 → 보호구·서명 순서로 작성 후 제출\n※ 작성한 내용은 현장 안전관리자만 봅니다.`;
   navigator.clipboard?.writeText(t).then(() => toast("복사했습니다 — 카톡에 붙여넣으세요"), () => prompt("복사해서 쓰세요", t));
