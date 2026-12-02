@@ -16,3 +16,4 @@
 .pad-wrap .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:18px;pointer-events:none}
 .s-acts{display:grid;grid-template-columns:1fr 2fr;gap:8px}.s-acts .btn{justify-content:center;height:56px;font-size:16px}
 .signer[hidden]{display:none}
+.s-top .btn{color:#111827;background:#fff}
