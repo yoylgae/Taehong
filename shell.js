@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
 import { initRemind, loadRemind } from "./remind.js";
 import { fetchWx, dayName } from "./weather/core.js";
+import { occurrences, state as docState, dday } from "./lib/docdue.js";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // 접속 비밀번호로 열리는 테이블용 (일정 등)
 let sbt = sb;
@@ -22,6 +23,10 @@ const MENUS = [
     { id: "photo", name: "사진 위험요인 분석", icon: "📷", url: "photo/" },
     { id: "law", name: "법령·기준 찾기", icon: "⚖", url: "law/" },
     { id: "weather", name: "날씨 경보", icon: "🌤", url: "weather/" },
+  ] },
+  { name: "안전 서류", items: [
+    { id: "docs", name: "월간 서류", icon: "📅", url: "docs/" },
+    { id: "ppe", name: "보호구 지급대장", icon: "🦺", url: "ppe/" },
   ] },
   { name: "바로가기", items: [
     { id: "ansim", name: "안심 (SK 안전관리)", icon: "🛡", url: "https://www.ansimpeople.com/", newWindow: true },
@@ -173,6 +178,23 @@ async function loadWx() {
   } catch (e) { el.innerHTML = `<div class="wx-a">예보를 불러오지 못했습니다</div>`; }
 }
 loadWx(); setInterval(loadWx, 30 * 60 * 1000);
+
+/* ================= 홈: 월간 서류 마감 ================= */
+async function loadDocs() {
+  const el = $("#d-docs"); if (!el) return;
+  const { data: rules, error } = await sbt.from("doc_rules").select("*").order("ord");
+  if (error) { el.innerHTML = `<div class="wx-a">불러오지 못했습니다</div>`; return; }
+  const t = new Date(Date.now() + 9 * 3600e3), y = t.getUTCFullYear(), m = t.getUTCMonth() + 1;
+  const pm = m === 1 ? [y - 1, 12] : [y, m - 1], nm = m === 12 ? [y + 1, 1] : [y, m + 1];
+  const occ = [...occurrences(rules, ...pm), ...occurrences(rules, y, m), ...occurrences(rules, ...nm)];
+  const { data: recs } = await sbt.from("doc_records").select("key,period,status").in("period", [...new Set(occ.map(o => o.period))]);
+  const R = Object.fromEntries((recs || []).map(r => [r.key + "|" + r.period, r]));
+  const list = occ.map(o => ({ o, s: docState(o, R[o.rule.key + "|" + o.period]) })).filter(x => x.s === "late" || x.s === "soon");
+  el.innerHTML = list.length ? list.slice(0, 6).map(({ o, s }) => `<div class="wx-a ${s === "late" ? "danger" : "warn"}"><b>${dday(o.due)}</b> ${esc(o.rule.name.replace(/\s*\(.*$/, ""))}</div>`).join("") + (list.length > 6 ? `<div class="wx-a">외 ${list.length - 6}건</div>` : "")
+    : `<div class="wx-a ok">✔ 마감 임박·지난 서류 없음</div>`;
+  $("#docs-n").textContent = list.length ? `${list.length}건` : ""; $("#docs-n").hidden = !list.length;
+}
+loadDocs(); setInterval(loadDocs, 30 * 60 * 1000);
 
 /* ================= 시작 ================= */
 await loadSite();

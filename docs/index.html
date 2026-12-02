@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>월간 서류</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../lib/ui.css"><link rel="stylesheet" href="style.css">
+</head><body><main>
+<div class="head"><div><h1>📅 월간 서류</h1><p class="sub">매월·분기·반기·매주 내야 하는 서류를 마감 순서로 보여 줍니다. 파일을 올려 두면 다음 회차에 그대로 복제해서 시작할 수 있습니다.</p></div>
+  <div class="row"><button class="btn" id="b-set">⚙ 항목·마감일 설정</button></div></div>
+
+<div class="mbar">
+  <button class="btn" id="b-prev" aria-label="이전 달">◀</button>
+  <b id="m-title"></b>
+  <button class="btn" id="b-next" aria-label="다음 달">▶</button>
+  <button class="btn sm" id="b-today">이번 달</button>
+  <span class="sum" id="m-sum"></span>
+</div>
+
+<div class="cal card" id="cal"></div>
+<div id="late"></div>
+<div id="list"></div>
+<p class="muted small">마감일은 현장 관행(인수인계 기준) 값으로 넣어 두었습니다. 실제와 다르면 '항목·마감일 설정'에서 바꾸세요. 올린 파일은 현장 DB(비밀번호 보호)에만 저장됩니다.</p>
+</main>
+
+<dialog id="dlg"><form method="dialog" class="dlg">
+  <h2 id="dlg-t">항목·마감일 설정</h2>
+  <div id="dlg-b"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" value="cancel">닫기</button></div>
+</form></dialog>
+<input type="file" id="up" hidden>
+<script type="module" src="app.js"></script>
+</body></html>
