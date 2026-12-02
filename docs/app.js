@@ -25,7 +25,7 @@ async function render() {
   // 지난 달 미완료
   const pm = M === 1 ? [Y - 1, 12] : [Y, M - 1], prev = occurrences(rules, ...pm);
   await loadRecs([...occ, ...prev].map(o => o.period));
-  const late = prev.filter(o => state(o, rec(o)) === "late");
+  const late = prev.filter(o => o.rule.cycle !== "W" && state(o, rec(o)) === "late"); // 매주 항목은 지난달 것까지 끌고 오지 않음
   const t = todayKST(), isNow = Y === t.getFullYear() && M === t.getMonth() + 1;
   const sts = occ.map(o => state(o, rec(o)));
   $("#m-sum").innerHTML = `전체 <b>${occ.length}</b> · 완료 <b>${sts.filter(s => s === "done").length}</b> · 임박 <b>${sts.filter(s => s === "soon").length}</b> · 지남 <b>${sts.filter(s => s === "late").length}</b>`;
