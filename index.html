@@ -47,33 +47,35 @@
       <div class="dash simple">
         <div class="dash-head">
           <div><h1 id="d-hello">안녕하세요</h1><p class="sub" id="d-now"></p></div>
+          <div class="lay-act"><button type="button" class="btn sm" id="lay-reset" hidden>기본 배치로</button><button type="button" class="btn sm" id="lay-edit">✥ 배치 편집</button></div>
         </div>
+        <p class="lay-tip" id="lay-tip" hidden>상자의 ⠿ 손잡이를 끌어서 원하는 자리(왼쪽·오른쪽 칸, 위·아래)로 옮기세요. 끝나면 <b>완료</b>를 누르세요.</p>
 
-        <div class="grid2">
-          <div class="col">
-          <div class="card remind" id="remind">
+        <div class="grid2" id="dash-grid">
+          <div class="col" data-col="0">
+          <div class="card remind" id="remind" data-k="remind">
             <div class="card-h"><h3>📌 중요 일정 알리미 <small id="r-sum"></small></h3>
               <div class="r-act"><button type="button" class="link" id="r-notify"></button><button type="button" class="btn sm primary" id="r-add">+ 일정 추가</button></div></div>
             <div class="r-list" id="r-list"><div class="r-empty">불러오는 중…</div></div>
             <div class="r-foot"><button type="button" class="link" id="r-done-tg">완료한 일정</button></div>
           </div>
           </div>
-          <div class="col">
-            <div class="card">
+          <div class="col" data-col="1">
+            <div class="card" data-k="docs">
               <div class="card-h"><h3>📅 서류 마감 <em class="wx-badge" id="docs-n" hidden></em></h3><a href="#" data-open="docs" class="link">월간 서류 →</a></div>
               <div id="d-docs" class="wx"><div class="wx-a">불러오는 중…</div></div>
             </div>
-            <div class="card">
+            <div class="card" data-k="wx">
               <div class="card-h"><h3>🌤 날씨 경보 <em class="wx-badge" id="wx-n" hidden></em></h3><a href="#" data-open="weather" class="link">자세히 →</a></div>
               <div id="d-wx" class="wx"><div class="wx-a">불러오는 중…</div></div>
             </div>
-            <div class="card">
+            <div class="card" data-k="term">
               <div class="card-h"><h3>공사기간</h3><a href="#" class="link set-link">설정</a></div>
               <div class="term" id="d-term">-</div>
               <div class="prog"><div class="p-done" id="p-done"></div></div>
               <div class="term-row"><span>진행 <b id="d-done">-</b></span><span>남은 기간 <b id="d-left">-</b></span></div>
             </div>
-            <div class="card">
+            <div class="card" data-k="quick">
               <div class="card-h"><h3>바로가기</h3></div>
               <div class="quick">
                 <a href="#" data-open="photo"><i>📷</i><span>사진 분석</span></a>

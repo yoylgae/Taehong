@@ -207,6 +207,63 @@ async function loadDocs() {
 }
 loadDocs(); setInterval(loadDocs, 30 * 60 * 1000);
 
+/* ================= 홈: 배경 사진 ================= */
+(async () => {
+  try {
+    const { data } = await sbt.from("form_tpl").select("b64").eq("key", "home_bg").maybeSingle();
+    if (!data?.b64) return;
+    const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(data.b64), c => c.charCodeAt(0))], { type: "image/jpeg" }));
+    $("#home").style.setProperty("--home-bg", `url("${u}")`); $("#home").classList.add("has-bg");
+  } catch {}
+})();
+
+/* ================= 홈: 상자 배치 (끌어서 옮기기, 이 브라우저에 저장) ================= */
+const LAY_KEY = "pms.homeLayout";
+const cols = () => [...document.querySelectorAll("#dash-grid > .col")];
+const cardsIn = c => [...c.querySelectorAll(":scope > .card[data-k]")];
+const defLayout = cols().map(c => cardsIn(c).map(x => x.dataset.k));
+function applyLayout(lay) {
+  if (!Array.isArray(lay)) return;
+  const all = Object.fromEntries([...document.querySelectorAll("#dash-grid .card[data-k]")].map(x => [x.dataset.k, x])), used = new Set();
+  lay.forEach((ks, i) => { const c = cols()[i]; if (!c) return; ks.forEach(k => { if (all[k] && !used.has(k)) { c.append(all[k]); used.add(k); } }); });
+  Object.keys(all).forEach(k => { if (!used.has(k)) cols()[defLayout.findIndex(a => a.includes(k))]?.append(all[k]); }); // 새로 생긴 상자는 기본 자리
+}
+const saveLayout = () => store.set(LAY_KEY, cols().map(c => cardsIn(c).map(x => x.dataset.k)));
+applyLayout(store.get(LAY_KEY, null));
+document.querySelectorAll("#dash-grid .card[data-k] .card-h").forEach(h => h.querySelector("h3").insertAdjacentHTML("afterbegin", '<span class="grip" title="끌어서 옮기기">⠿</span>'));
+function setEdit(on) {
+  $("#dash-grid").classList.toggle("editing", on);
+  $("#lay-edit").textContent = on ? "✔ 완료" : "✥ 배치 편집"; $("#lay-edit").classList.toggle("primary", on);
+  $("#lay-reset").hidden = !on; $("#lay-tip").hidden = !on;
+  if (!on) saveLayout();
+}
+$("#lay-edit").onclick = () => setEdit(!$("#dash-grid").classList.contains("editing"));
+$("#lay-reset").onclick = () => { applyLayout(defLayout); saveLayout(); toast("기본 배치로 돌렸습니다"); };
+$("#dash-grid").addEventListener("pointerdown", e => {
+  if (!$("#dash-grid").classList.contains("editing")) return;
+  const card = e.target.closest(".card[data-k]"); if (!card || e.target.closest("button,a,input,select,textarea")) return;
+  e.preventDefault();
+  const r = card.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  const ph = document.createElement("div"); ph.className = "card-ph"; ph.style.height = r.height + "px"; card.after(ph);
+  Object.assign(card.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", zIndex: 999, pointerEvents: "none" }); card.classList.add("dragging");
+  const pane = $("#home");
+  const move = ev => {
+    card.style.left = ev.clientX - dx + "px"; card.style.top = ev.clientY - dy + "px";
+    // 가장자리에서 자동 스크롤
+    if (ev.clientY < 70) pane.scrollTop -= 14; else if (ev.clientY > innerHeight - 70) pane.scrollTop += 14;
+    let col = cols().find(c => { const b = c.getBoundingClientRect(); return ev.clientX >= b.left && ev.clientX <= b.right; });
+    if (!col) col = cols().reduce((a, c) => { const b = c.getBoundingClientRect(), d = Math.abs(ev.clientX - (b.left + b.right) / 2); return d < a.d ? { c, d } : a; }, { d: 1e9 }).c;
+    if (getComputedStyle($("#dash-grid")).gridTemplateColumns.split(" ").length < 2) col = cols().find(c => { const b = c.getBoundingClientRect(); return ev.clientY <= b.bottom; }) || cols().at(-1); // 한 줄 화면
+    const before = cardsIn(col).filter(x => x !== card).find(x => { const b = x.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+    before ? col.insertBefore(ph, before) : col.append(ph);
+  };
+  const up = () => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    ph.replaceWith(card); card.removeAttribute("style"); card.classList.remove("dragging"); saveLayout();
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+});
+
 /* ================= 시작 ================= */
 await loadSite();
 store.get("pms.tabs", []).forEach(id => { if (ITEM[id] && !ITEM[id].newWindow) openTab(id); });

@@ -242,3 +242,19 @@ a.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,24,40,.08)}
   .wx-a{font-size:14px;padding:8px 10px}
   .quick a{padding:14px 12px;font-size:14px}
 }
+
+/* 홈 배경 사진 + 상자 배치 편집 */
+#home.has-bg{background:linear-gradient(180deg,rgba(10,14,28,.78) 0,rgba(10,14,28,.45) 260px,rgba(10,14,28,.62) 100%),var(--home-bg) center 30%/cover no-repeat fixed}
+#home.has-bg .dash-head h1{color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#home.has-bg .dash-head .sub{color:#e5e7eb}
+#home.has-bg .card{background:rgba(255,255,255,.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(255,255,255,.6)}
+#home.has-bg .lay-tip{color:#fff}
+.lay-act{display:flex;gap:6px}
+.lay-tip{margin:-10px 0 14px;font-size:13px;color:var(--muted)}
+.card-h .grip{display:none;cursor:grab;font-size:18px;color:#94a3b8;margin-right:8px;user-select:none;touch-action:none}
+.editing .card[data-k]{cursor:grab;outline:2px dashed #60a5fa;outline-offset:2px;touch-action:none;user-select:none}
+.editing .card[data-k] .card-h{flex-wrap:nowrap}.editing .card-h .grip{display:inline}
+.editing .card[data-k] *{pointer-events:none}.editing .card[data-k]{pointer-events:auto}
+.editing .col{min-height:120px;border-radius:14px;background:rgba(96,165,250,.08)}
+.card.dragging{box-shadow:0 18px 40px rgba(0,0,0,.35);opacity:.95;transform:rotate(1deg)}
+.card-ph{border:2px dashed #3b82f6;border-radius:var(--r);background:rgba(59,130,246,.12)}
