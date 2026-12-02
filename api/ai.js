@@ -26,17 +26,21 @@ async function claude(req, body) {
 }
 
 // Gemini: 한도 초과(429)·모델 없음(404)이면 다음 모델로
-const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
 const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.EMINI_API_KEY; // 대시보드 입력 시 G 가 빠진 이름도 받음
 const tried = [];
 async function gemini(parts) {
   let last = ""; tried.length = 0;
-  for (const m of [GEMINI_MODELS[0], ...GEMINI_MODELS]) { // 1순위 모델은 혼잡하면 한 번 더 시도
-    if (tried.length === 1 && m === GEMINI_MODELS[0]) await new Promise(ok => setTimeout(ok, 1500));
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+  const t0 = Date.now();
+  for (const [k, m] of GEMINI_MODELS.entries()) {
+    const left = 110000 - (Date.now() - t0); if (left < 8000) break;
+    const lastOne = k === GEMINI_MODELS.length - 1;
+    let r;
+    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 4000 } }),
-    });
+      signal: AbortSignal.timeout(lastOne ? left : Math.min(45000, left - 5000)),
+    }); } catch (e) { last = `${m}: 응답 지연`; tried.push(last); continue; }
     const j = await r.json().catch(() => ({}));
     if (r.ok) return { text: (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""), model: m, tried: [...tried] };
     last = `${m}: ${j?.error?.message || r.status}`; tried.push(last.slice(0, 200));
