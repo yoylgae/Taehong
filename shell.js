@@ -29,6 +29,9 @@ const MENUS = [
     { id: "ppe", name: "보호구 지급대장", icon: "🦺", url: "ppe/" },
     { id: "newhire", name: "신규채용자", icon: "🆕", url: "newhire/" },
   ] },
+  { name: "문서 도구", items: [
+    { id: "pdf", name: "PDF 편집·변환", icon: "📑", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
+  ] },
   { name: "바로가기", items: [
     { id: "ansim", name: "안심 (SK 안전관리)", icon: "🛡", url: "https://www.ansimpeople.com/", newWindow: true },
     { id: "erp", name: "신보 ERP", icon: "🏢", url: "https://nw.shinbonet.com:18800/erp/login/login.do", newWindow: true },
