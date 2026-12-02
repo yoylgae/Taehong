@@ -204,3 +204,9 @@ body.nh-mode main{padding-top:0}
 .nh-foot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
 .btn2{height:52px;border:1px solid var(--line);background:#fff;border-radius:14px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.btn2.pri{background:#15803d;color:#fff;border-color:#15803d}.btn2:disabled{opacity:.5}
 .nh-done{text-align:center;padding:30px 10px}.nh-done .big{font-size:56px}.nh-done h3{margin:6px 0;font-size:22px}.nh-done .nh-ul{text-align:left;max-width:360px;margin:14px auto}
+/* 신규채용자: 필수 항목 */
+.nh-req{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:600}
+.nh-body .miss{border-radius:12px;outline:2px solid #ef4444;outline-offset:4px;background:#fef2f2;animation:nhshake .35s}
+.nh-body .miss>span{color:#dc2626}
+.nh-body .miss input,.nh-body .miss select{border-color:#ef4444}
+@keyframes nhshake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
