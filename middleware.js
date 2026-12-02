@@ -18,7 +18,7 @@ function readCookie(req, name) {
 }
 
 // skeprules.vercel.app: 비밀번호 없이 공개. 단, 법령·원청기준 찾기에 필요한 파일만 열고 S-on 의 다른 화면·API 는 막음
-const RULES_OPEN = [/^\/rules\//, /^\/law\/(laws|easy)\.json$/, /^\/lib\/db\.js$/, /^\/config\.js$/, /^\/(logo|logo-mark|favicon)\.png$/];
+const RULES_OPEN = [/^\/api\/ai$/, /^\/rules\//, /^\/law\/(laws|easy)\.json$/, /^\/lib\/db\.js$/, /^\/config\.js$/, /^\/(logo|logo-mark|favicon)\.png$/];
 function rulesHost(request, url) {
   if (url.pathname === "/" || url.pathname === "/index.html")
     return new Response(null, { headers: { "x-middleware-rewrite": new URL("/rules/index.html" + url.search, url).toString() } });

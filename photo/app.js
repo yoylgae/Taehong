@@ -31,7 +31,7 @@ $("#b-run").onclick = async () => {
   try {
     const ctx = `구역: ${$("#f-zone").value}${$("#f-ctx").value ? " / " + $("#f-ctx").value : ""}`;
     res = await ai({ task: "photo", images: shots.map(s => s.dataUrl), context: ctx });
-    res.hazards = (res.hazards || []).map(h => ({ due: "즉시", owner: "", ...h, photo: 0 })).sort((a, b) => (SEV[b.severity] || 0) - (SEV[a.severity] || 0));
+    res.hazards = (res.hazards || []).map(h => ({ due: "즉시", owner: "", ...h, photo: Math.min(shots.length - 1, Math.max(0, +h.photo || 0)) })).sort((a, b) => (SEV[b.severity] || 0) - (SEV[a.severity] || 0));
     savedId = null; show();
   } catch (e) { toast("분석 실패: " + e.message); }
   b.disabled = false; b.textContent = "🔍 위험요인 분석";

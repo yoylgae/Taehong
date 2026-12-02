@@ -128,14 +128,17 @@ $("#l-bp").onclick = () => go({ list: "bp" });
 let view = "all", cur = null;
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { view = b.dataset.v; document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderRes(); });
 function go(st, push = true) {
-  if (push) history.pushState(st, "", st.q ? "?q=" + encodeURIComponent(st.q) : st.list ? "?list=" + st.list : "/");
+  if (push) history.pushState(st, "", st.tab === "photo" ? "?tab=photo" : st.q ? "?q=" + encodeURIComponent(st.q) : st.list ? "?list=" + st.list : "/");
   apply(st);
 }
 function apply(st) {
   closeSheet(false);
   cur = st || {};
-  const home = !cur.q && !cur.list;
-  $("#v-home").hidden = !home; $("#v-res").hidden = home; $("#seg").hidden = home;
+  const photo = cur.tab === "photo", home = !photo && !cur.q && !cur.list;
+  document.querySelectorAll("#tabbar button").forEach(b => b.toggleAttribute("aria-current", b.dataset.t === (photo ? "photo" : "find")));
+  $("#v-photo").hidden = !photo; $("#f").hidden = photo;
+  $("#v-home").hidden = !home; $("#v-res").hidden = home || photo; $("#seg").hidden = home || photo;
+  if (photo) { window.scrollTo(0, 0); return; }
   $("#q").value = cur.topic || cur.q || ""; $("#clr").hidden = !cur.q;
   if (home) { renderRecent(); window.scrollTo(0, 0); return; }
   if (!L) { $("#res").innerHTML = `<div class="loading"><div class="spin"></div>불러오는 중…</div>`; return; }
@@ -143,7 +146,8 @@ function apply(st) {
 }
 let skipPop = false;
 addEventListener("popstate", e => { if (skipPop) { skipPop = false; return; } if ($("#sheet").hidden === false && !e.state?.sheet) { closeSheet(false); return; } apply(e.state || fromUrl()); });
-function fromUrl() { const u = new URLSearchParams(location.search); return { q: u.get("q") || "", list: u.get("list") || "" }; }
+function fromUrl() { const u = new URLSearchParams(location.search); return { q: u.get("q") || "", list: u.get("list") || "", tab: u.get("tab") || "" }; }
+document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => go(b.dataset.t === "photo" ? { tab: "photo" } : {}));
 $("#f").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (!q) return; $("#q").blur(); const r = ls.get("recent", []).filter(x => x !== q); r.unshift(q); ls.set("recent", r.slice(0, 8)); go({ q }); };
 $("#q").oninput = () => $("#clr").hidden = !$("#q").value;
 $("#clr").onclick = () => { $("#q").value = ""; $("#clr").hidden = true; $("#q").focus(); };
@@ -250,6 +254,101 @@ function openBp(i) {
   const s = relSection("⚖ 관련 법 조문", ids, lawCard); if (s) parts.push(s);
   const text = e ? `[SKEP ${e.title}]\n▶ ${e.one}\n${e.items.map(x => "- " + x).join("\n")}\n(${b.d} ${b.p}쪽)` : `[${b.d} ${b.p}쪽]\n${pageText.slice(0, 1500)}`;
   openSheet(e ? esc(e.title) : esc(b.d), `${esc(b.d)} · ${b.p}쪽`, parts, [btn("공유", () => share(e ? e.title : b.d, text), "pri"), btn("복사", () => copy(text))]);
+}
+
+/* ── 📷 사진 점검 ── */
+const SEVN = { 상: 3, 중: 2, 하: 1 };
+let shots = [], pcur = 0, pres = null, busy = false;
+const shrink = file => new Promise((ok, no) => {
+  const fr = new FileReader(); fr.onerror = no;
+  fr.onload = () => { const img = new Image(); img.onerror = no; img.onload = () => {
+    const k = Math.min(1, 1568 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const dataUrl = c.toDataURL("image/jpeg", 0.85), im2 = new Image(); im2.onload = () => ok({ dataUrl, img: im2 }); im2.src = dataUrl;
+  }; img.src = fr.result; }; fr.readAsDataURL(file);
+});
+async function addFiles(fl) {
+  const fs = [...fl].filter(f => /^image\//.test(f.type)).slice(0, 3 - shots.length);
+  if (!fs.length) { if (shots.length >= 3) toast("사진은 3장까지입니다"); return; }
+  for (const f of fs) { try { shots.push(await shrink(f)); } catch { toast("읽을 수 없는 사진입니다"); } }
+  pres = null; pcur = 0; renderShots(); $("#ph-res").innerHTML = "";
+}
+$("#ph-file").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("#ph-alb").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+function renderShots() {
+  const box = $("#ph-shots"); box.innerHTML = "";
+  shots.forEach((s, i) => { const d = document.createElement("div"); d.innerHTML = `<img src="${s.dataUrl}" alt="사진 ${i + 1}"><button aria-label="사진 빼기">✕</button>`; d.querySelector("button").onclick = () => { shots.splice(i, 1); pres = null; $("#ph-res").innerHTML = ""; renderShots(); }; box.append(d); });
+  $("#ph-cam").classList.toggle("sm", shots.length > 0); $("#ph-cam").hidden = shots.length >= 3;
+  $("#ph-cam b").textContent = shots.length ? "한 장 더 찍기" : "사진 찍기";
+  $("#ph-intro").hidden = shots.length > 0;
+  $("#ph-run").disabled = !shots.length || busy;
+}
+$("#ph-run").onclick = async () => {
+  if (!shots.length || busy) return;
+  busy = true; renderShots();
+  const t0 = Date.now(), box = $("#ph-res");
+  box.innerHTML = `<div class="ph-busy"><div class="spin"></div><b>AI가 사진을 보는 중… <span id="ph-sec">0</span>초</b><small>보통 20~40초 걸립니다. 화면을 끄지 마세요.</small></div>`;
+  const tick = setInterval(() => { const e = $("#ph-sec"); if (e) e.textContent = Math.round((Date.now() - t0) / 1000); }, 1000);
+  try {
+    const r = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ task: "photo", images: shots.map(s => s.dataUrl), context: $("#ph-ctx").value.trim() ? "작업 내용: " + $("#ph-ctx").value.trim() : "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "서버 오류 " + r.status);
+    pres = j; pres.hazards = (j.hazards || []).map(h => ({ ...h, photo: Math.min(shots.length - 1, Math.max(0, +h.photo || 0)) })).sort((a, b) => (SEVN[b.severity] || 0) - (SEVN[a.severity] || 0));
+    pcur = 0; renderPhotoRes(); box.scrollIntoView({ behavior: "smooth" });
+  } catch (e) { box.innerHTML = `<div class="ph-box"><h4>분석하지 못했습니다</h4><ul><li>${esc(e.message)}</li><li>잠시 뒤 다시 눌러 보세요. (무료 AI가 붐비면 실패할 수 있습니다)</li></ul></div>`; }
+  clearInterval(tick); busy = false; renderShots();
+};
+function drawPhoto(c, idx, scale = 1) {
+  const s = shots[idx]; if (!s) return;
+  const g = c.getContext("2d"); c.width = s.img.width; c.height = s.img.height; g.drawImage(s.img, 0, 0);
+  const L = Math.max(c.width, c.height);
+  (pres?.hazards || []).forEach((h, i) => {
+    if (!Array.isArray(h.box) || h.box.length !== 4 || h.photo !== idx) return;
+    const [x1, y1, x2, y2] = h.box.map((v, k) => v / 1000 * (k % 2 ? c.height : c.width));
+    const col = h.severity === "상" ? "#d7261e" : h.severity === "하" ? "#13854a" : "#e8890c";
+    g.lineWidth = Math.max(4, L / 220) * scale; g.strokeStyle = col; g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const r = Math.max(18, L / 40); g.fillStyle = col; g.beginPath(); g.arc(x1 + r * .3, y1 + r * .3, r, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.font = `900 ${r * 1.15}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x1 + r * .3, y1 + r * .35);
+  });
+}
+function relFor(h) {
+  const q = `${h.title} ${h.category || ""} ${h.evidence || ""}`, out = [];
+  if (AIX) { const { wq } = expand(q); const i = rank(bm25(AIX, wq), .3).slice(0, 10).find(j => EASY[ekey(A[j])]); if (i != null) out.push({ k: "law", i, t: `⚖ ${SHORT[A[i].l]} ${artNo(A[i])} ${A[i].h}` }); }
+  if (BIX && BP.length) { const { wq } = expand(q); const i = rank(bm25(BIX, wq), .3).slice(0, 10).find(j => BEASY[bkey(BP[j])]); if (i != null) out.push({ k: "bp", i, t: `🏗 ${BEASY[bkey(BP[i])].title}` }); }
+  return out;
+}
+function renderPhotoRes() {
+  const box = $("#ph-res"); box.innerHTML = "";
+  const wrap = el(`<div class="ph-canvas"><canvas id="ph-cv"></canvas></div>`); box.append(wrap);
+  if (shots.length > 1) { const pg = el(`<div class="ph-pg">${shots.map((_, i) => `<button data-i="${i}" aria-pressed="${i === pcur}">사진 ${i + 1}</button>`).join("")}</div>`); pg.onclick = e => { const b = e.target.closest("[data-i]"); if (b) { pcur = +b.dataset.i; renderPhotoRes(); } }; box.append(pg); }
+  drawPhoto($("#ph-cv"), pcur);
+  if (pres.scene) box.append(el(`<div class="ph-scene">📍 ${esc(pres.scene)}</div>`));
+  if (!pres.hazards.length) box.append(el(`<div class="ph-box"><h4>뚜렷한 위험요인을 찾지 못했습니다</h4><ul><li>그래도 현장에서 직접 한 번 더 확인하세요.</li></ul></div>`));
+  pres.hazards.forEach((h, n) => {
+    const d = el(`<div class="hz s${esc(h.severity || "중")}"><div class="h"><span class="no">${n + 1}</span><b>${esc(h.title)}</b><span class="sv">${esc(h.severity || "중")}</span></div>
+      <dl>${h.evidence ? `<dt>현황</dt><dd>${esc(h.evidence)}</dd>` : ""}${h.action ? `<dt>즉시조치</dt><dd>${esc(h.action)}</dd>` : ""}${h.improve ? `<dt>개선</dt><dd>${esc(h.improve)}</dd>` : ""}${h.law && h.law !== "확인 필요" ? `<dt>법</dt><dd>${esc(h.law)}</dd>` : ""}${shots.length > 1 ? `<dt>사진</dt><dd>${h.photo + 1}번</dd>` : ""}</dl>
+      <div class="rels"></div><button class="x">✕ 잘못 본 항목이면 빼기</button></div>`);
+    relFor(h).forEach(r => { const b = document.createElement("button"); b.className = r.k === "bp" ? "b" : ""; b.textContent = r.t; b.onclick = () => r.k === "law" ? openLaw(r.i) : openBp(r.i); d.querySelector(".rels").append(b); });
+    d.querySelector(".x").onclick = () => { pres.hazards.splice(n, 1); renderPhotoRes(); toast("뺐습니다"); };
+    if (h.photo !== pcur && shots.length > 1) d.onclick = e => { if (e.target.closest("button")) return; pcur = h.photo; renderPhotoRes(); };
+    box.append(d);
+  });
+  if (pres.good?.length) box.append(el(`<div class="ph-box"><h4>👍 잘 지켜지고 있는 점</h4><ul>${pres.good.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`));
+  if (pres.uncertain?.length) box.append(el(`<div class="ph-box"><h4>🔎 사진만으로 판단이 어려운 점 (현장 확인)</h4><ul>${pres.uncertain.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`));
+  const acts = el(`<div class="ph-acts"></div>`);
+  acts.append(btn("공유", () => share("사진 점검 결과", photoText()), "pri"), btn("복사", () => copy(photoText())), btn("사진 저장", savePhoto));
+  box.append(acts);
+}
+function photoText() {
+  const d = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), ctx = $("#ph-ctx").value.trim();
+  return `[사진 점검 ${d}]${ctx ? " " + ctx : ""}\n` + (pres.hazards.length ? pres.hazards.map((h, n) => `${n + 1}. [${h.severity || "중"}] ${h.title}${h.evidence ? `\n- 현황: ${h.evidence}` : ""}${h.action ? `\n- 즉시조치: ${h.action}` : ""}${h.improve ? `\n- 개선: ${h.improve}` : ""}${h.law && h.law !== "확인 필요" ? `\n- 근거: ${h.law}` : ""}`).join("\n") : "뚜렷한 위험요인 없음");
+}
+async function savePhoto() {
+  const c = document.createElement("canvas"); drawPhoto(c, pcur);
+  const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", .88)), name = `사진점검_${pcur + 1}.jpg`;
+  const file = new File([blob], name, { type: "image/jpeg" });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "사진 점검", text: photoText() }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 /* ── 시작 ── */

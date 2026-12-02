@@ -37,8 +37,22 @@
     <p class="foot" id="info"></p>
   </section>
   <section id="v-res" hidden><div id="res"></div></section>
+  <section id="v-photo" hidden>
+    <div class="ph-intro" id="ph-intro">
+      <h2>📷 사진으로 위험요인 찾기</h2>
+      <p>현장 사진을 찍으면 AI가 위험요인을 찾아 번호로 표시하고, 관련 법 조문·원청 기준을 붙여 줍니다.</p>
+    </div>
+    <div class="ph-shots" id="ph-shots"></div>
+    <label class="ph-cam" id="ph-cam"><input type="file" id="ph-file" accept="image/*" capture="environment" hidden><span>📸</span><b>사진 찍기</b><small>같은 장소 최대 3장</small></label>
+    <label class="ph-alb"><input type="file" id="ph-alb" accept="image/*" multiple hidden>🖼 앨범에서 고르기</label>
+    <input class="ph-ctx" id="ph-ctx" placeholder="작업 내용 (선택) 예: 2BL 분전반 설치, A형 사다리">
+    <button class="ph-run" id="ph-run" disabled>🔍 위험요인 분석</button>
+    <div id="ph-res"></div>
+    <p class="foot">AI(구글 Gemini 무료 모델)가 사진만 보고 찾은 초안입니다. 놓치거나 잘못 본 것이 있을 수 있으니 현장에서 꼭 확인하세요. 올린 사진은 저장하지 않지만 AI 회사로 전송되며 학습에 쓰일 수 있으니, 촬영이 금지된 구역·도면·개인 얼굴은 올리지 마세요.</p>
+  </section>
 </main>
 
+<nav class="tabbar" id="tabbar"><button data-t="find" aria-current="page"><i>🔎</i>기준 찾기</button><button data-t="photo"><i>📷</i>사진 점검</button></nav>
 <div class="sheet" id="sheet" hidden>
   <div class="sh-top"><button class="back" id="sh-back" aria-label="뒤로">←</button><div class="sh-t" id="sh-t"></div></div>
   <div class="sh-body" id="sh-body"></div>
