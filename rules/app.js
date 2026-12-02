@@ -135,7 +135,7 @@ function apply(st) {
   closeSheet(false);
   cur = st || {};
   const photo = cur.tab === "photo", home = !photo && !cur.q && !cur.list;
-  document.querySelectorAll("#tabbar button").forEach(b => b.toggleAttribute("aria-current", b.dataset.t === (photo ? "photo" : "find")));
+  document.querySelectorAll("#tabbar button").forEach(b => b.dataset.t === (photo ? "photo" : "find") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   $("#v-photo").hidden = !photo; $("#f").hidden = photo;
   $("#v-home").hidden = !home; $("#v-res").hidden = home || photo; $("#seg").hidden = home || photo;
   if (photo) { window.scrollTo(0, 0); return; }
