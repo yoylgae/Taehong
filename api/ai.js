@@ -26,12 +26,13 @@ async function claude(req, body) {
 }
 
 // Gemini: 한도 초과(429)·모델 없음(404)이면 다음 모델로
-const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
 const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.EMINI_API_KEY; // 대시보드 입력 시 G 가 빠진 이름도 받음
 const tried = [];
 async function gemini(parts) {
   let last = ""; tried.length = 0;
-  for (const m of GEMINI_MODELS) {
+  for (const m of [GEMINI_MODELS[0], ...GEMINI_MODELS]) { // 1순위 모델은 혼잡하면 한 번 더 시도
+    if (tried.length === 1 && m === GEMINI_MODELS[0]) await new Promise(ok => setTimeout(ok, 1500));
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 4000 } }),
@@ -49,7 +50,9 @@ const PHOTO_PROMPT = (ctx) => `당신은 반도체 공장(FAB) 지원시설 건�
 ${ctx ? `\n[현장 정보]\n${ctx}\n` : ""}
 규칙
 - 사진에서 실제로 보이는 것만 근거로 씁니다. 보이지 않거나 확실하지 않은 것은 hazards 에 넣지 말고 uncertain 에 씁니다.
-- 대표 위험: 안전모·안전대(생명줄 체결)·안전화·절연장갑 등 보호구 미착용, 개구부·단부 덮개/난간 없음, 사다리·말비계 부적정 사용, 장비 작업반경 내 근로자·유도원 미배치, 자재 적재 불량·낙하 우려, 충전부 노출·분전반 문 열림·피복 손상 케이블, 통로 위 케이블 발걸림, 화기작업 소화기·불티방지 미비, 정리정돈 불량 등.
+- 보호구 판단(오탐 금지): 근로자마다 먼저 실제로 보이는 보호구를 확인합니다. 안전모·안전화·안전대·장갑은 해당 신체 부위가 선명하게 보이고 미착용이 분명할 때만 지적합니다. 발·머리·허리가 가려졌거나 작거나 흐리면 착용한 것으로 보고 지적하지 않습니다(필요하면 uncertain 에만 씀). 작업화처럼 보이는 신발은 안전화로 봅니다. 사람이 없는 사진에서는 보호구를 지적하지 않습니다.
+- 확신도: 각 위험요인에 confidence(0~1)를 적고, 0.7 미만이면 hazards 가 아니라 uncertain 에 넣습니다. 개수를 채우려고 억지로 찾지 않습니다. 위험이 없으면 hazards 는 빈 배열입니다.
+- 대표 위험: 안전대(생명줄) 미체결이 분명한 고소작업, 개구부·단부 덮개/난간 없음, 사다리·말비계 부적정 사용, 장비 작업반경 내 근로자·유도원 미배치, 자재 적재 불량·낙하 우려, 충전부 노출·분전반 문 열림·피복 손상 케이블, 통로 위 케이블 발걸림, 화기작업 소화기·불티방지 미비, 정리정돈 불량 등.
 - box: 위험요인이 보이는 사진 영역을 [x1,y1,x2,y2] (사진 왼쪽 위 0, 오른쪽 아래 1000 기준 정수)로 적습니다. 위치를 특정하기 어려우면 null.
 - law: 관련 규정을 확실히 아는 경우에만 "산업안전보건기준에 관한 규칙 제○조(조문 제목)"처럼 적고, 확실하지 않으면 "확인 필요"라고 적습니다. 조문 번호를 지어내지 않습니다.
 - severity: 상(중대재해 가능·즉시 작업중지), 중(즉시 시정), 하(개선 권고)
@@ -57,7 +60,7 @@ ${ctx ? `\n[현장 정보]\n${ctx}\n` : ""}
 
 {
  "scene": "사진에 보이는 작업 상황 한 줄",
- "hazards": [ { "title": "짧은 제목", "category": "추락|낙하|전도|감전|협착|충돌|화재|붕괴|근골격|기타", "severity": "상|중|하", "where": "사진 속 위치", "box": [0,0,0,0], "evidence": "사진에서 보이는 근거", "law": "...", "action": "즉시 조치", "improve": "재발방지 개선대책" } ],
+ "hazards": [ { "title": "짧은 제목", "category": "추락|낙하|전도|감전|협착|충돌|화재|붕괴|근골격|기타", "severity": "상|중|하", "where": "사진 속 위치", "box": [0,0,0,0], "confidence": 0.9, "evidence": "사진에서 보이는 근거", "law": "...", "action": "즉시 조치", "improve": "재발방지 개선대책" } ],
  "good": ["잘 지켜지고 있는 점"],
  "uncertain": ["사진만으로 판단이 어려운 점"]
 }`;
@@ -89,6 +92,8 @@ export default async function handler(req, res) {
         const g = await gemini(parts);
         let out; try { const t = g.text.trim().replace(/^```(json)?/, "").replace(/```$/, ""); out = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { return res.status(502).json({ error: "AI 답을 읽지 못했습니다", raw: g.text.slice(0, 2000) }); }
         for (const h of out.hazards || []) if (!Array.isArray(h.box) && Array.isArray(h.box_2d) && h.box_2d.length === 4) { const [y1, x1, y2, x2] = h.box_2d; h.box = [x1, y1, x2, y2]; }
+        const low = (out.hazards || []).filter(h => typeof h.confidence === "number" && h.confidence < 0.7);
+        if (low.length) { out.hazards = out.hazards.filter(h => !low.includes(h)); out.uncertain = [...(out.uncertain || []), ...low.map(h => `${h.title} (확신 낮음)`)]; }
         out.model = g.model; if (g.tried.length) out.tried = g.tried;
         return res.status(200).json(out);
       }
