@@ -127,7 +127,7 @@ export function mountNewhire(box, api) {
     for (const n of box.querySelectorAll(".nh-body .nf, .nh-body .ck")) {
       const i = n.querySelector("[data-k]"), r = n.querySelector("[data-r]"), m = n.querySelector("[data-m]"), c = n.querySelector("[data-c]");
       const label = (n.querySelector("span")?.textContent || "").replace(/^\d+\)\s*/, "").trim();
-      let ok = true, msg = `'${label}' 항목을 ${i ? "입력" : "선택"}해 주세요`;
+      let ok = true, msg = `'${label}' 항목을 ${i && i.tagName !== "SELECT" && i.type !== "date" ? "입력" : "선택"}해 주세요`;
       if (i) {
         const val = String(v(i.dataset.k)).trim(); ok = val !== "";
         if (ok && i.type === "number" && !(Number(val) >= 0)) { ok = false; msg = `'${label}'에 숫자를 넣어 주세요`; }
