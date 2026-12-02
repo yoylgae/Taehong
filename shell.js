@@ -79,7 +79,9 @@ function activate(id) {
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== id);
   document.querySelectorAll(".nav a").forEach(a => a.classList.toggle("active", a.dataset.open === id));
   const it = ITEM[id];
-  $("#crumb").innerHTML = it ? `${esc(it.top)}<span class="sep">/</span>${esc(it.name)}` : "홈";
+  $("#crumb").innerHTML = it ? `<span class="top">${esc(it.top)}<span class="sep">/</span></span>${esc(it.name)}` : "홈";
+  document.querySelectorAll("#mnav [data-open]").forEach(a => a.classList.toggle("on", a.dataset.open === id));
+  document.body.classList.remove("drawer"); $("#m-dim").hidden = true;
   $("#btn-pop").hidden = !it?.url;
   drawTabs();
   store.set("pms.tabs", tabs.filter(t => t.id !== "home").map(t => t.id));
@@ -102,7 +104,13 @@ $("#btn-pop").onclick = () => { const u = ITEM[active]?.url; if (u) window.open(
 /* ================= 사이드바 접기 ================= */
 const setMini = on => { document.body.classList.toggle("mini", on); $("#side-tg .ic").textContent = on ? "⟩" : "⟨"; store.set("pms.mini", on); };
 $("#side-tg").onclick = () => setMini(!document.body.classList.contains("mini"));
-setMini(innerWidth < 700 ? true : store.get("pms.mini", false));
+const PHONE = matchMedia("(max-width:760px)");
+setMini(PHONE.matches ? false : store.get("pms.mini", false));
+// 휴대폰: 왼쪽 메뉴는 서랍처럼 열고 닫음
+const drawer = on => { document.body.classList.toggle("drawer", on); $("#m-dim").hidden = !on; };
+$("#m-menu").onclick = () => drawer(true);
+$("#mnav-more").onclick = e => { e.preventDefault(); drawer(!document.body.classList.contains("drawer")); };
+$("#m-dim").onclick = () => drawer(false);
 
 /* ================= 현장 설정 ================= */
 let site = {};
@@ -189,7 +197,9 @@ async function loadDocs() {
   const occ = [...occurrences(rules, ...pm), ...occurrences(rules, y, m), ...occurrences(rules, ...nm)];
   const { data: recs } = await sbt.from("doc_records").select("key,period,status").in("period", [...new Set(occ.map(o => o.period))]);
   const R = Object.fromEntries((recs || []).map(r => [r.key + "|" + r.period, r]));
-  const list = occ.map(o => ({ o, s: docState(o, R[o.rule.key + "|" + o.period]) })).filter(x => x.s === "late" || x.s === "soon");
+  const now = new Date(y, m - 1, t.getUTCDate());
+  const list = occ.map(o => ({ o, s: docState(o, R[o.rule.key + "|" + o.period]) }))
+    .filter(x => x.s === "soon" || (x.s === "late" && (x.o.rule.cycle !== "W" || now - x.o.due < 7 * 864e5))); // 매주 항목은 지난 1주일 것만
   el.innerHTML = list.length ? list.slice(0, 6).map(({ o, s }) => `<div class="wx-a ${s === "late" ? "danger" : "warn"}"><b>${dday(o.due)}</b> ${esc(o.rule.name.replace(/\s*\(.*$/, ""))}</div>`).join("") + (list.length > 6 ? `<div class="wx-a">외 ${list.length - 6}건</div>` : "")
     : `<div class="wx-a ok">✔ 마감 임박·지난 서류 없음</div>`;
   $("#docs-n").textContent = list.length ? `${list.length}건` : ""; $("#docs-n").hidden = !list.length;

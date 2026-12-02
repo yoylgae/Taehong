@@ -211,3 +211,34 @@ a.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,24,40,.08)}
 .wx{display:flex;flex-direction:column;gap:10px}.wx-d b{font-size:13px}.wx-n{font-size:12px;color:var(--muted);margin-left:8px}
 .wx-a{font-size:12.5px;border-radius:8px;padding:5px 8px;margin-top:4px;background:#f3f4f6}.wx-a.danger{background:#fef2f2;color:#b91c1c}.wx-a.warn{background:#fffbeb;color:#92400e}.wx-a.info{background:#eff6ff;color:#1e40af}.wx-a.ok{background:#f0fdf4;color:#15803d}
 .wx-badge{font-style:normal;font-size:11px;background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+
+/* ---------- 휴대폰 (760px 이하) ---------- */
+.m-menu,.m-logo,.mnav,.m-dim{display:none}
+@media (max-width:760px){
+  body{display:block;height:100dvh}
+  .main{height:100dvh;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(82vw,300px);z-index:60;transform:translateX(-104%);transition:transform .2s ease;box-shadow:8px 0 30px rgba(0,0,0,.15);padding-top:env(safe-area-inset-top)}
+  body.drawer .side{transform:none}
+  .m-dim{display:block;position:fixed;inset:0;z-index:55;background:rgba(17,24,39,.4)}
+  .m-dim[hidden]{display:none}
+  #side-tg{display:none}
+  .nav a{padding:12px 10px;font-size:15px}
+  .topbar{height:calc(52px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;gap:8px}
+  .m-menu{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;background:none;font-size:22px;cursor:pointer;flex:none}
+  .m-logo{display:block;width:26px;height:26px;flex:none}
+  .crumb{flex:1;min-width:0;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crumb .top{display:none}
+  .top-r{gap:8px}.pop,#site-label{display:none!important}
+  .bell{width:36px;height:36px}.avatar{width:32px;height:32px}
+  .tabstrip{display:none}
+  .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(16,24,40,.06)}
+  .mnav a{flex:1;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);font-size:11.5px;font-weight:700}
+  .mnav a i{font-style:normal;font-size:21px;line-height:1;filter:grayscale(1);opacity:.65}
+  .mnav a.on{color:var(--ink)}.mnav a.on i{filter:none;opacity:1}
+  .dash{padding:14px 12px 24px}
+  .dash-head{margin-bottom:12px}.dash-head h1{font-size:20px}
+  .card{padding:14px 14px;border-radius:16px}
+  .card-h h3{font-size:16px}
+  .wx-a{font-size:14px;padding:8px 10px}
+  .quick a{padding:14px 12px;font-size:14px}
+}

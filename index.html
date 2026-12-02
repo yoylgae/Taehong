@@ -2,7 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>S-on · 신보 현장관리</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -23,9 +24,12 @@
   </div>
 </aside>
 
+<div class="m-dim" id="m-dim" hidden></div>
 <div class="main">
   <!-- 상단 바 -->
   <header class="topbar">
+    <button type="button" class="m-menu" id="m-menu" aria-label="메뉴 열기">☰</button>
+    <img class="m-logo" src="/logo-mark.png" alt="">
     <div class="crumb" id="crumb">홈</div>
     <div class="top-r">
       <button type="button" class="pop" id="btn-pop" title="이 화면을 새 창으로 열기" hidden>새 창으로 열기 ↗</button>
@@ -85,6 +89,14 @@
   </main>
 </div>
 
+<!-- 휴대폰 아래 메뉴 -->
+<nav class="mnav" id="mnav">
+  <a href="#" data-open="home"><i>⌂</i><span>홈</span></a>
+  <a href="#" data-open="docs"><i>📅</i><span>월간 서류</span></a>
+  <a href="#" data-open="ppe"><i>🦺</i><span>지급대장</span></a>
+  <a href="#" data-open="photo"><i>📷</i><span>사진 분석</span></a>
+  <a href="#" id="mnav-more"><i>☰</i><span>전체 메뉴</span></a>
+</nav>
 <!-- 현장 설정 -->
 <dialog id="dlg-settings">
   <form method="dialog" id="f-settings" autocomplete="off">
