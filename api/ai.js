@@ -28,16 +28,17 @@ async function claude(req, body) {
 // Gemini: 한도 초과(429)·모델 없음(404)이면 다음 모델로
 const GEMINI_MODELS = (process.env.GEMINI_MODEL || "gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",").map(s => s.trim()).filter(Boolean);
 const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.EMINI_API_KEY; // 대시보드 입력 시 G 가 빠진 이름도 받음
+const tried = [];
 async function gemini(parts) {
-  let last = "";
+  let last = ""; tried.length = 0;
   for (const m of GEMINI_MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: "POST", headers: { "x-goog-api-key": GEMINI_KEY, "content-type": "application/json" },
       body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.2, maxOutputTokens: 4000 } }),
     });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) return { text: (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""), model: m };
-    last = `${m}: ${j?.error?.message || r.status}`;
+    if (r.ok) return { text: (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join(""), model: m, tried: [...tried] };
+    last = `${m}: ${j?.error?.message || r.status}`; tried.push(last.slice(0, 200));
     if (![404, 429, 500, 503].includes(r.status)) break;
   }
   throw new Error("Gemini 오류 — " + last);
@@ -74,6 +75,11 @@ export default async function handler(req, res) {
   let body = req.body; if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
   const task = body?.task;
   try {
+    if (task === "gmodels" && GEMINI_KEY) { // 이 키로 쓸 수 있는 Gemini 모델 이름 (진단용)
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": GEMINI_KEY } });
+      const j = await r.json();
+      return res.status(200).json({ models: (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace("models/", "")), err: j.error?.message });
+    }
     if (task === "photo") {
       const imgs = (body.images || []).slice(0, 3).filter(s => typeof s === "string" && s.startsWith("data:image/"));
       if (!imgs.length) return res.status(400).json({ error: "사진이 없습니다" });
@@ -83,7 +89,7 @@ export default async function handler(req, res) {
         const g = await gemini(parts);
         let out; try { const t = g.text.trim().replace(/^```(json)?/, "").replace(/```$/, ""); out = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { return res.status(502).json({ error: "AI 답을 읽지 못했습니다", raw: g.text.slice(0, 2000) }); }
         for (const h of out.hazards || []) if (!Array.isArray(h.box) && Array.isArray(h.box_2d) && h.box_2d.length === 4) { const [y1, x1, y2, x2] = h.box_2d; h.box = [x1, y1, x2, y2]; }
-        out.model = g.model;
+        out.model = g.model; if (g.tried.length) out.tried = g.tried;
         return res.status(200).json(out);
       }
       const content = imgs.map(d => { const [h, b64] = d.split(","); return { type: "image", source: { type: "base64", media_type: h.slice(5, h.indexOf(";")), data: b64 } }; });
