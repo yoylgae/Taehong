@@ -36,9 +36,9 @@ dialog{border:0;border-radius:16px;padding:0;width:min(920px,96vw);max-height:90
 .rules{width:100%;border-collapse:collapse;font-size:13px}.rules th{font-size:12px;color:var(--muted);text-align:left;padding:4px}.rules td{padding:3px 4px;border-top:1px solid var(--line)}
 .rules input,.rules select{width:100%;padding:5px 6px}.rules input.num{width:58px}
 
-.qd{display:flex;flex-direction:column;gap:12px;width:min(480px,92vw)}
+.qd{display:flex;flex-direction:column;gap:12px}
 .qd .row{align-items:flex-end}.qd label.f input,.qd label.f select{width:100%}
-#qd{width:auto}
+dialog#qd{width:min(520px,94vw)}
 .q-del{border-top:1px solid var(--line);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap}
 .q-act{justify-content:flex-end}
 .it .ctl .ed{padding:4px 9px}
