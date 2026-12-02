@@ -11,9 +11,11 @@
   <b id="m-title"></b>
   <button class="btn" id="b-next" aria-label="다음 달">▶</button>
   <button class="btn sm" id="b-today">이번 달</button>
+  <button class="btn sm primary" id="b-add">＋ 서류 추가</button>
   <span class="sum" id="m-sum"></span>
 </div>
 
+<p class="muted small cal-tip">달력의 <b>날짜 칸을 누르면</b> 그 날에 서류를 추가하고, <b>서류 이름을 누르면</b> 수정·삭제할 수 있습니다.</p>
 <div class="cal card" id="cal"></div>
 <div id="late"></div>
 <div id="list"></div>
@@ -24,6 +26,21 @@
   <h2 id="dlg-t">항목·마감일 설정</h2>
   <div id="dlg-b"></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" value="cancel">닫기</button></div>
+</form></dialog>
+<dialog id="qd"><form method="dialog" class="dlg qd" id="qf">
+  <h2 id="qd-t">서류 추가</h2>
+  <label class="f">서류 이름<input id="q-name" required placeholder="예: 소화기 점검표 제출"></label>
+  <div class="row">
+    <label class="f">날짜<input id="q-date" type="date" required></label>
+    <label class="f" style="flex:1">반복<select id="q-cyc"></select></label>
+  </div>
+  <div class="row">
+    <label class="f">며칠 전부터 알림<input id="q-lead" type="number" min="0" max="60" style="width:90px"></label>
+    <label class="f" style="flex:1">메모 (선택)<input id="q-note" placeholder="예: 원청 메일 제출"></label>
+  </div>
+  <p class="muted small" id="q-hint"></p>
+  <div class="q-del" id="q-del" hidden></div>
+  <div class="row q-act"><button type="button" class="btn" id="q-x">닫기</button><button class="btn primary" id="q-ok" value="ok">추가</button></div>
 </form></dialog>
 <input type="file" id="up" hidden>
 <script type="module" src="app.js"></script>
