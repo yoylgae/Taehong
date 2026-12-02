@@ -27,6 +27,7 @@ const MENUS = [
   { name: "안전 서류", items: [
     { id: "docs", name: "월간 서류", icon: "📅", url: "docs/" },
     { id: "ppe", name: "보호구 지급대장", icon: "🦺", url: "ppe/" },
+    { id: "newhire", name: "신규채용자", icon: "🆕", url: "newhire/" },
   ] },
   { name: "바로가기", items: [
     { id: "ansim", name: "안심 (SK 안전관리)", icon: "🛡", url: "https://www.ansimpeople.com/", newWindow: true },

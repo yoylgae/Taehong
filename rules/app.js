@@ -3,6 +3,7 @@
 // SKEP 기준·쉬운 설명: Supabase kb_bp / kb_bp_easy (비밀번호 통과자만 — 공개 저장소에 원청 자료 없음)
 import { sb, esc } from "/lib/db.js";
 import { mountWeather } from "/rules/wx.js";
+import { mountNewhire } from "/rules/newhire.js";
 const $ = s => document.querySelector(s);
 const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem("rules." + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("rules." + k, JSON.stringify(v)); } catch {} } };
 
@@ -135,9 +136,11 @@ function go(st, push = true) {
 function apply(st) {
   closeSheet(false);
   cur = st || {};
-  const tab = cur.tab === "photo" || cur.tab === "wx" ? cur.tab : "", home = !tab && !cur.q && !cur.list;
+  const tab = ["photo", "wx", "new"].includes(cur.tab) ? cur.tab : "", home = !tab && !cur.q && !cur.list;
   document.querySelectorAll("#tabbar button").forEach(b => b.dataset.t === (tab || "find") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  $("#v-photo").hidden = tab !== "photo"; $("#v-wx").hidden = tab !== "wx"; $("#f").hidden = !!tab;
+  $("#v-photo").hidden = tab !== "photo"; $("#v-wx").hidden = tab !== "wx"; $("#v-new").hidden = tab !== "new";
+  document.body.classList.toggle("nh-mode", tab === "new");
+  if (tab === "new") nhView?.show(); $("#f").hidden = !!tab;
   $("#v-home").hidden = !home; $("#v-res").hidden = home || !!tab; $("#seg").hidden = home || !!tab;
   if (tab === "wx") wxView?.show();
   if (tab) { window.scrollTo(0, 0); return; }
@@ -359,6 +362,10 @@ const wxView = mountWeather($("#v-wx"), {
   openBpDP: (d, p) => { if (!BP.length) return toast("원청 기준을 불러오는 중입니다"); const i = BP.findIndex(b => b.d === d && b.p === p); i >= 0 ? openBp(i) : toast("원문 쪽을 찾지 못했습니다"); },
   openLawRef: (l, n) => { if (!A.length) return toast("법령을 불러오는 중입니다"); const i = A.findIndex(a => !a.bx && a.l === l && a.n === n && a.s === 0); i >= 0 ? openLaw(i) : toast("조문을 찾지 못했습니다"); },
 });
+
+/* ── 🆕 신규채용자 ── */
+const nhView = mountNewhire($("#v-new"), { esc, el, btn, toast, sb, exit: () => go({}) });
+$("#go-new").onclick = () => go({ tab: "new" });
 
 /* ── 시작 ── */
 history.replaceState(fromUrl(), "");

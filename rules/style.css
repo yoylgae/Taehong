@@ -172,3 +172,35 @@ main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .wx-hours .hc small{font-size:10.5px;color:var(--mut)}.wx-hours .hc .w{font-weight:800}
 .wx-hours .hc.warn{background:#fef3c7}.wx-hours .hc.bad{background:#fee2e2}
 .ph-acts.two{grid-template-columns:2fr 1fr 1fr}
+
+/* 신규채용자 */
+.newhire{display:grid;grid-template-columns:44px 1fr 20px;grid-template-rows:auto auto;align-items:center;width:100%;text-align:left;border:0;border-radius:16px;padding:14px;margin:2px 0 12px;background:linear-gradient(135deg,#15803d,#166534);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(21,128,61,.25)}
+.newhire span{grid-row:span 2;font-size:28px}.newhire b{font-size:16.5px}.newhire small{opacity:.85;font-size:12.5px}.newhire i{grid-row:1 / 3;grid-column:3;font-style:normal;font-size:20px}
+body.nh-mode .top,body.nh-mode .tabbar{display:none}
+body.nh-mode main{padding-top:0}
+.nh-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:#15803d;color:#fff;margin:0 -12px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px}
+.nh-top b{display:block;font-size:16px}.nh-top small{opacity:.85}
+.nh-x{width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;font-size:17px;cursor:pointer;flex:none}
+.nh-bar{height:5px;background:#dcfce7;margin:0 -12px}.nh-bar i{display:block;height:100%;background:#facc15;transition:width .2s}
+.nh-body{padding:14px 2px 120px}
+.nh-body h4{margin:18px 2px 8px;font-size:15.5px}
+.nh-p{margin:4px 2px 12px;line-height:1.6}.nh-p.small,.small{font-size:13px;color:var(--mut)}
+.nf{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}.nf>span{font-size:13.5px;font-weight:700;color:#374151}.nf>span b{color:#dc2626}
+.nf input,.nf select{height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;font-size:16px;background:#fff;width:100%}
+.nh-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rg{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.chip.on{background:#111827;color:#facc15;border-color:#111827}
+.ck{display:flex;gap:10px;align-items:center;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin:8px 0;font-weight:800}
+.ck input{width:24px;height:24px;accent-color:#15803d;flex:none}
+.nh-ol{margin:0;padding-left:22px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 12px 12px 34px}.nh-ol li{margin:6px 0;line-height:1.55;word-break:keep-all}
+.nh-ul{margin:0 0 6px;padding-left:20px}.nh-ul li{margin:4px 0}
+.nh-note{background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.6;margin:10px 0}
+.nh-t{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:13.5px;margin-bottom:8px}.nh-t th{width:64px;background:#f3f4f6;text-align:left;padding:7px 8px;vertical-align:top}.nh-t td{padding:7px 8px;border-top:1px solid var(--line)}
+.nh-pad{position:relative;height:220px;background:#fff;border:2px dashed #94a3b8;border-radius:14px;touch-action:none}
+.nh-pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.nh-pad span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#94a3b8;pointer-events:none}
+.nh-clr{margin-top:6px;border:0;background:none;color:var(--mut);text-decoration:underline;font:inherit;cursor:pointer}
+.nh-foot{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 2fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.btn2{height:52px;border:1px solid var(--line);background:#fff;border-radius:14px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.btn2.pri{background:#15803d;color:#fff;border-color:#15803d}.btn2:disabled{opacity:.5}
+.nh-done{text-align:center;padding:30px 10px}.nh-done .big{font-size:56px}.nh-done h3{margin:6px 0;font-size:22px}.nh-done .nh-ul{text-align:left;max-width:360px;margin:14px auto}
