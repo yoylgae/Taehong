@@ -213,12 +213,19 @@ a.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,24,40,.08)}
 .wx-badge{font-style:normal;font-size:11px;background:#dc2626;color:#fff;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 
 /* ---------- 휴대폰 (760px 이하) ---------- */
-.m-menu,.m-logo,.mnav,.m-dim{display:none}
+.m-logo,.mnav,.m-dim{display:none}
+/* 데스크탑 ☰ : 왼쪽 메뉴 접기/펼치기 */
+.m-menu{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;margin:0 10px 0 -10px;border:1px solid transparent;border-radius:10px;background:none;font-size:20px;cursor:pointer;flex:none;color:var(--ink);transition:background .15s}
+.m-menu:hover{background:var(--bg);border-color:var(--line)}
+.side{overflow:hidden}
+body.side-off .side{width:0;border-right:0}
+.topbar .crumb{flex:1;min-width:0}
 @media (max-width:760px){
   body{display:block;height:100dvh}
   .main{height:100dvh;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   .side{position:fixed;left:0;top:0;bottom:0;width:min(82vw,300px);z-index:60;transform:translateX(-104%);transition:transform .2s ease;box-shadow:8px 0 30px rgba(0,0,0,.15);padding-top:env(safe-area-inset-top)}
   body.drawer .side{transform:none}
+  body.side-off .side{width:min(82vw,300px);border-right:1px solid var(--line)}
   .m-dim{display:block;position:fixed;inset:0;z-index:55;background:rgba(17,24,39,.4)}
   .m-dim[hidden]{display:none}
   #side-tg{display:none}

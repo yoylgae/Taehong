@@ -109,7 +109,11 @@ const PHONE = matchMedia("(max-width:760px)");
 setMini(PHONE.matches ? false : store.get("pms.mini", false));
 // 휴대폰: 왼쪽 메뉴는 서랍처럼 열고 닫음
 const drawer = on => { document.body.classList.toggle("drawer", on); $("#m-dim").hidden = !on; };
-$("#m-menu").onclick = () => drawer(true);
+// 데스크탑: ☰ 로 왼쪽 메뉴 통째로 접기/펼치기 (Ctrl+B 도 가능), 휴대폰: 서랍 메뉴
+const setHide = on => { document.body.classList.toggle("side-off", on); $("#m-menu").setAttribute("aria-label", on ? "메뉴 펼치기" : "메뉴 접기"); $("#m-menu").title = (on ? "메뉴 펼치기" : "메뉴 접기") + " (Ctrl+B)"; store.set("pms.sideOff", on); };
+setHide(!PHONE.matches && store.get("pms.sideOff", false));
+$("#m-menu").onclick = () => PHONE.matches ? drawer(true) : setHide(!document.body.classList.contains("side-off"));
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !PHONE.matches && !e.target.closest("input,textarea,[contenteditable]")) { e.preventDefault(); setHide(!document.body.classList.contains("side-off")); } });
 $("#mnav-more").onclick = e => { e.preventDefault(); drawer(!document.body.classList.contains("drawer")); };
 $("#m-dim").onclick = () => drawer(false);
 
