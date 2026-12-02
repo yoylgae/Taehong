@@ -2,6 +2,7 @@
 // AI·API 키 없음. 법령: /law/laws.json, 쉬운 설명: /law/easy.json (공개 법령)
 // SKEP 기준·쉬운 설명: Supabase kb_bp / kb_bp_easy (비밀번호 통과자만 — 공개 저장소에 원청 자료 없음)
 import { sb, esc } from "/lib/db.js";
+import { mountWeather } from "/rules/wx.js";
 const $ = s => document.querySelector(s);
 const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem("rules." + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("rules." + k, JSON.stringify(v)); } catch {} } };
 
@@ -128,17 +129,18 @@ $("#l-bp").onclick = () => go({ list: "bp" });
 let view = "all", cur = null;
 document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { view = b.dataset.v; document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderRes(); });
 function go(st, push = true) {
-  if (push) history.pushState(st, "", st.tab === "photo" ? "?tab=photo" : st.q ? "?q=" + encodeURIComponent(st.q) : st.list ? "?list=" + st.list : "/");
+  if (push) history.pushState(st, "", st.tab ? "?tab=" + st.tab : st.q ? "?q=" + encodeURIComponent(st.q) : st.list ? "?list=" + st.list : "/");
   apply(st);
 }
 function apply(st) {
   closeSheet(false);
   cur = st || {};
-  const photo = cur.tab === "photo", home = !photo && !cur.q && !cur.list;
-  document.querySelectorAll("#tabbar button").forEach(b => b.dataset.t === (photo ? "photo" : "find") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  $("#v-photo").hidden = !photo; $("#f").hidden = photo;
-  $("#v-home").hidden = !home; $("#v-res").hidden = home || photo; $("#seg").hidden = home || photo;
-  if (photo) { window.scrollTo(0, 0); return; }
+  const tab = cur.tab === "photo" || cur.tab === "wx" ? cur.tab : "", home = !tab && !cur.q && !cur.list;
+  document.querySelectorAll("#tabbar button").forEach(b => b.dataset.t === (tab || "find") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("#v-photo").hidden = tab !== "photo"; $("#v-wx").hidden = tab !== "wx"; $("#f").hidden = !!tab;
+  $("#v-home").hidden = !home; $("#v-res").hidden = home || !!tab; $("#seg").hidden = home || !!tab;
+  if (tab === "wx") wxView?.show();
+  if (tab) { window.scrollTo(0, 0); return; }
   $("#q").value = cur.topic || cur.q || ""; $("#clr").hidden = !cur.q;
   if (home) { renderRecent(); window.scrollTo(0, 0); return; }
   if (!L) { $("#res").innerHTML = `<div class="loading"><div class="spin"></div>불러오는 중…</div>`; return; }
@@ -147,7 +149,7 @@ function apply(st) {
 let skipPop = false;
 addEventListener("popstate", e => { if (skipPop) { skipPop = false; return; } if ($("#sheet").hidden === false && !e.state?.sheet) { closeSheet(false); return; } apply(e.state || fromUrl()); });
 function fromUrl() { const u = new URLSearchParams(location.search); return { q: u.get("q") || "", list: u.get("list") || "", tab: u.get("tab") || "" }; }
-document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => go(b.dataset.t === "photo" ? { tab: "photo" } : {}));
+document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => go(b.dataset.t === "find" ? {} : { tab: b.dataset.t }));
 $("#f").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (!q) return; $("#q").blur(); const r = ls.get("recent", []).filter(x => x !== q); r.unshift(q); ls.set("recent", r.slice(0, 8)); go({ q }); };
 $("#q").oninput = () => $("#clr").hidden = !$("#q").value;
 $("#clr").onclick = () => { $("#q").value = ""; $("#clr").hidden = true; $("#q").focus(); };
@@ -350,6 +352,13 @@ async function savePhoto() {
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: "사진 점검", text: photoText() }); return; } catch (e) { if (e?.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
+
+/* ── 🌤 날씨·작업중지 ── */
+const wxView = mountWeather($("#v-wx"), {
+  esc, el, btn, share, copy, toast,
+  openBpDP: (d, p) => { if (!BP.length) return toast("원청 기준을 불러오는 중입니다"); const i = BP.findIndex(b => b.d === d && b.p === p); i >= 0 ? openBp(i) : toast("원문 쪽을 찾지 못했습니다"); },
+  openLawRef: (l, n) => { if (!A.length) return toast("법령을 불러오는 중입니다"); const i = A.findIndex(a => !a.bx && a.l === l && a.n === n && a.s === 0); i >= 0 ? openLaw(i) : toast("조문을 찾지 못했습니다"); },
+});
 
 /* ── 시작 ── */
 history.replaceState(fromUrl(), "");
