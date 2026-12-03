@@ -4,6 +4,7 @@
 import { sb, esc } from "/lib/db.js";
 import { mountWeather } from "/rules/wx.js";
 import { mountNewhire } from "/rules/newhire.js";
+import { mountPpePhoto } from "/rules/ppephoto.js";
 const $ = s => document.querySelector(s);
 const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem("rules." + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("rules." + k, JSON.stringify(v)); } catch {} } };
 
@@ -136,11 +137,11 @@ function go(st, push = true) {
 function apply(st) {
   closeSheet(false);
   cur = st || {};
-  const tab = ["photo", "wx", "new"].includes(cur.tab) ? cur.tab : "", home = !tab && !cur.q && !cur.list;
+  const tab = ["photo", "wx", "new", "ppe"].includes(cur.tab) ? cur.tab : "", home = !tab && !cur.q && !cur.list;
   document.querySelectorAll("#tabbar button").forEach(b => b.dataset.t === (tab || "find") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  $("#v-photo").hidden = tab !== "photo"; $("#v-wx").hidden = tab !== "wx"; $("#v-new").hidden = tab !== "new";
-  document.body.classList.toggle("nh-mode", tab === "new");
-  if (tab === "new") nhView?.show(); $("#f").hidden = !!tab;
+  $("#v-photo").hidden = tab !== "photo"; $("#v-wx").hidden = tab !== "wx"; $("#v-new").hidden = tab !== "new"; $("#v-ppe").hidden = tab !== "ppe";
+  document.body.classList.toggle("nh-mode", tab === "new" || tab === "ppe");
+  if (tab === "new") nhView?.show(); if (tab === "ppe") ppView?.show(); $("#f").hidden = !!tab;
   $("#v-home").hidden = !home; $("#v-res").hidden = home || !!tab; $("#seg").hidden = home || !!tab;
   if (tab === "wx") wxView?.show();
   if (tab) { window.scrollTo(0, 0); return; }
@@ -366,6 +367,9 @@ const wxView = mountWeather($("#v-wx"), {
 /* ── 🆕 신규채용자 ── */
 const nhView = mountNewhire($("#v-new"), { esc, el, btn, toast, sb, exit: () => go({}) });
 $("#go-new").onclick = () => go({ tab: "new" });
+const ppView = mountPpePhoto($("#v-ppe"), { esc, toast, sb, exit: () => go({}) });
+$("#go-ppe").onclick = () => go({ tab: "ppe" });
+addEventListener("go-ppe", () => go({ tab: "ppe" }));
 
 /* ── 시작 ── */
 history.replaceState(fromUrl(), "");

@@ -82,7 +82,7 @@ export function mountNewhire(box, api) {
       <div class="nh-note">상기 본인은 신규채용자 안전보건교육을 수강하였으며, 현장에서 작업 중 산업안전보건법에 의거한 안전규정 및 당사 안전수칙을 준수할 것을 서약하고, 문진표 작성이 사실과 틀림없음을 확인합니다.</div>
       <h4>서명 <b>*</b></h4><div class="nh-pad"><canvas id="nh-pad"></canvas><span id="nh-ph">여기에 손가락으로 서명하세요</span></div><button type="button" class="nh-clr" data-x="clr">서명 지우기</button>`;
     if (step === 6) body = `<div class="nh-done"><div class="big">✅</div><h3>제출했습니다</h3><p>${esc(v("name"))}님, 수고하셨습니다.<br>교육 담당자에게 <b>이름</b>을 말씀해 주세요.</p>
-      <ul class="nh-ul"><li>안전모·안전화 등 보호구를 꼭 착용하세요</li><li>아침 TBM과 안전교육에 꼭 참석하세요</li><li>위험하면 작업을 멈추고 바로 알리세요 (작업중지권)</li></ul><button class="ph-run" data-x="exit">처음 화면으로</button></div>`;
+      <ul class="nh-ul"><li>안전모·안전화 등 보호구를 꼭 착용하세요</li><li>아침 TBM과 안전교육에 꼭 참석하세요</li><li>위험하면 작업을 멈추고 바로 알리세요 (작업중지권)</li></ul><div class="nh-next">다음 할 일 · <b>1주일 안에</b><button class="ph-run" data-x="ppe">🦺 보호구 착용 사진대지 작성 →</button></div><button class="btn2" data-x="exit" style="width:100%">처음 화면으로</button></div>`;
     if (step < 6) body = `<p class="nh-req">모든 항목을 빠짐없이 작성해야 다음으로 넘어갑니다.</p>` + body;
     const foot = step === 6 ? "" : `<div class="nh-foot">${step ? `<button class="btn2" data-x="prev">← 이전</button>` : `<span></span>`}<button class="btn2 pri" data-x="next">${step === 5 ? "제출하기" : "다음 →"}</button></div>`;
     box.innerHTML = head + `<div class="nh-body">${body}</div>` + foot;
@@ -147,6 +147,7 @@ export function mountNewhire(box, api) {
     return true;
   }
   async function act(x) {
+    if (x === "ppe") { step = 0; d = NEW(); signData = ""; dispatchEvent(new Event("go-ppe")); return; }
     if (x === "exit") { if (step < 6 && (d.name || step > 0) && !confirm("작성을 그만둘까요? 입력한 내용은 지워집니다.")) return; d = NEW(); signData = ""; step = 0; api.exit(); return; }
     if (x === "clr") { signData = ""; setupPad(); box.querySelector("#nh-ph").hidden = false; return; }
     if (x === "prev") { if (step === 5 && inked) signData = trimSign(); step--; return view(); }

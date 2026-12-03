@@ -28,6 +28,7 @@ const MENUS = [
     { id: "docs", name: "월간 서류", icon: "📅", url: "docs/" },
     { id: "ppe", name: "보호구 지급대장", icon: "🦺", url: "ppe/" },
     { id: "newhire", name: "신규채용자", icon: "🆕", url: "newhire/" },
+    { id: "ppephoto", name: "보호구 착용 사진대지", icon: "🦺", url: "ppephoto/" },
   ] },
   { name: "문서 도구", items: [
     { id: "pdf", name: "PDF 편집·변환", icon: "📑", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },

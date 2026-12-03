@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보호구 착용 사진대지</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../lib/ui.css"><link rel="stylesheet" href="style.css">
+</head><body><main class="noprint">
+<div class="head"><div><h1>🦺 보호구 착용 확인 사진대지</h1><p class="sub">신규 투입 근로자가 skeprules에서 낸 사진·서명을 원청 양식(A4) 그대로 출력합니다. 근거: 안전보건규칙 제32조 · 대상: 신규 투입 근로자 전원(1인 1매) · 기한: 최초 투입일로부터 1주일 · 제출: HQ 서면</p></div>
+  <div class="row"><button class="btn" id="b-qr">🔗 작성 주소 복사</button></div></div>
+
+<section class="card miss-card" id="miss" hidden>
+  <h3>⏰ 아직 안 낸 사람 <small class="muted">(신규채용자 문진표 제출일을 투입일로 봄)</small></h3>
+  <div id="miss-list"></div>
+</section>
+
+<section class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="row"><input id="q" placeholder="이름·협력사·공종 찾기" style="min-width:180px"><select id="f-range"><option value="30">최근 30일</option><option value="90">최근 90일</option><option value="0">전체</option></select><label class="small"><input type="checkbox" id="f-todo"> 원청 미제출만</label></div>
+    <div class="row"><span class="muted small" id="sum"></span><button class="btn sm primary" id="b-print-sel" disabled>🖨 선택 인쇄</button></div>
+  </div>
+  <div class="tbl-wrap"><table class="t" id="tbl"><thead><tr><th><input type="checkbox" id="ck-all"></th><th>제출</th><th>성명</th><th>협력사 · 공종</th><th>사진</th><th>투입일 · 기한</th><th>원청 제출</th><th></th></tr></thead><tbody></tbody></table></div>
+  <p class="muted small">사진은 근로자 얼굴이 나오는 개인정보입니다. 원청 제출 후 필요 없어지면 삭제하세요.</p>
+</section>
+</main>
+<div class="fv" id="fv" hidden>
+  <div class="fv-top noprint"><b id="fv-t"></b><span class="sp"></span><button class="btn sm" id="fv-pptx">⬇ 원본 양식(PPTX)</button><button class="btn sm primary" id="fv-print">🖨 인쇄</button><button class="btn sm" id="fv-x">닫기</button></div>
+  <div class="fv-body" id="fv-body"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>
