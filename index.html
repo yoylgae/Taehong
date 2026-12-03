@@ -49,6 +49,12 @@
           <div><h1 id="d-hello">안녕하세요</h1><p class="sub" id="d-now"></p></div>
           <div class="lay-act"><button type="button" class="btn sm" id="lay-reset" hidden>기본 배치로</button><button type="button" class="btn sm" id="lay-edit"><i class="ic" data-icon="move"></i>배치 편집</button></div>
         </div>
+        <div class="kpis" id="kpis">
+          <a href="#" class="kpi" data-open="weather" id="k-wx"><span class="k-label">날씨 경보 (오늘·내일)</span><span class="k-val" id="kv-wx">-</span><span class="k-sub">작업기준 도달 건수</span></a>
+          <a href="#" class="kpi" data-open="docs" id="k-docs"><span class="k-label">서류 마감 임박·지남</span><span class="k-val" id="kv-docs">-</span><span class="k-sub">월간 서류 기준</span></a>
+          <div class="kpi info"><span class="k-label">공정 진행률</span><span class="k-val" id="kv-prog">-</span><span class="k-sub" id="kv-prog-s">공사기간 기준</span></div>
+          <div class="kpi info"><span class="k-label">잔여 공기</span><span class="k-val" id="kv-left">-</span><span class="k-sub" id="kv-end">준공 예정일</span></div>
+        </div>
         <p class="lay-tip" id="lay-tip" hidden>상자의 ⠿ 손잡이를 끌어서 원하는 자리(왼쪽·오른쪽 칸, 위·아래)로 옮기세요. 끝나면 <b>완료</b>를 누르세요.</p>
 
         <div class="grid2" id="dash-grid">

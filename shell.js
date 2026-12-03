@@ -169,10 +169,13 @@ async function loadDash() {
     $("#d-done").textContent = `${done}일 (${pd}%)`;
     $("#d-left").textContent = `${left}일`;
     $("#p-done").style.width = pd + "%";
+    $("#kv-prog").textContent = `${pd}%`; $("#kv-prog-s").textContent = `${done}일 경과 / 총 ${total}일`;
+    $("#kv-left").textContent = `${left}일`; $("#kv-end").textContent = `준공 예정 ${site.end_date}`;
   } else {
     $("#d-term").innerHTML = `<a href="#" class="link set-link">현장 설정에서 공사기간을 입력하세요</a>`;
     $("#d-done").textContent = $("#d-left").textContent = "-";
     $("#p-done").style.width = "0";
+    $("#kv-prog").textContent = $("#kv-left").textContent = "-";
   }
 
   loadRemind([]);
@@ -195,6 +198,7 @@ async function loadWx() {
       ${d.alerts.length ? d.alerts.map(a => `<div class="wx-a ${a.sev}">${a.kind === "heat" ? "🔥" : a.kind === "wind" ? "💨" : a.kind === "rain" ? "🌧" : "🧊"} ${esc(a.title)}</div>`).join("") : `<div class="wx-a ok">✔ 작업기준 도달 없음</div>`}</div>`).join("");
     const n = days.slice(0, 2).reduce((s, d) => s + d.alerts.filter(a => a.sev !== "info").length, 0);
     $("#wx-n").textContent = n ? `경보 ${n}건` : ""; $("#wx-n").hidden = !n;
+    setKpi("#k-wx", "#kv-wx", n);
   } catch (e) { el.innerHTML = `<div class="wx-a">예보를 불러오지 못했습니다</div>`; }
 }
 loadWx(); setInterval(loadWx, 30 * 60 * 1000);
@@ -215,6 +219,13 @@ async function loadDocs() {
   el.innerHTML = list.length ? list.slice(0, 6).map(({ o, s }) => `<div class="wx-a ${s === "late" ? "danger" : "warn"}"><b>${dday(o.due)}</b> ${esc(o.rule.name.replace(/\s*\(.*$/, ""))}</div>`).join("") + (list.length > 6 ? `<div class="wx-a">외 ${list.length - 6}건</div>` : "")
     : `<div class="wx-a ok">✔ 마감 임박·지난 서류 없음</div>`;
   $("#docs-n").textContent = list.length ? `${list.length}건` : ""; $("#docs-n").hidden = !list.length;
+  setKpi("#k-docs", "#kv-docs", list.length);
+}
+/* 요약 지표 칸: 0건이면 초록 막대, 있으면 빨간 막대 */
+function setKpi(box, val, n) {
+  const b = $(box); if (!b) return;
+  $(val).textContent = `${n}건`;
+  b.classList.toggle("alert", n > 0); b.classList.toggle("ok", !n);
 }
 loadDocs(); setInterval(loadDocs, 30 * 60 * 1000);
 
