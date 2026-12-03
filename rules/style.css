@@ -226,3 +226,4 @@ body.nh-mode main{padding-top:0}
 .pp-slot.off .pp-q{margin:0}
 .pp-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.pp-sum figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}.pp-sum img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}.pp-sum figcaption{font-size:12px;padding:4px 6px;font-weight:700}
 .nh-next{margin:18px auto 10px;max-width:360px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:12px;font-size:13.5px}.nh-next .ph-run{margin-top:8px;background:#1e3a5f}
+.pp-slot .pp-h,.pp-slot .pp-h b,.nh-body .miss>.pp-h{color:#fff}

@@ -1,7 +1,7 @@
 .miss-card h3{margin:0 0 10px}.miss-card h3 small{font-weight:500;font-size:12px}
 .mrow{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;background:#fef2f2;margin-bottom:6px;font-size:14px}
 .mrow.warn{background:#fffbeb}.mrow b.d{min-width:56px}
-.thumbs{display:flex;gap:3px}.thumbs img{width:34px;height:42px;object-fit:cover;border-radius:4px;background:#eee}.thumbs i{width:34px;height:42px;border-radius:4px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:10px;color:#9ca3af;font-style:normal}
+.thumbs{display:flex;gap:3px}.thumbs img{width:34px;height:42px;object-fit:cover;border-radius:4px;background:#eee}.thumbs i{width:34px;height:42px;border-radius:4px;background:#f3f4f6;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;font-size:8.5px;color:#9ca3af;font-style:normal}
 .dl{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap}.dl.ok{background:#dcfce7;color:#166534}.dl.late{background:#fee2e2;color:#b91c1c}.dl.na{background:#f3f4f6;color:#6b7280}
 /* 사진대지 (A4, 원본 PPT 좌표 그대로: mm) */
 body.fv-open{overflow:hidden}

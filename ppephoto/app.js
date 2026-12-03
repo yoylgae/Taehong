@@ -29,7 +29,7 @@ function render() {
     const h = hireOf(r), dd = h ? daysBetween(h.created_at, r.created_at) : null;
     const dl = h ? `<span class="dl ${dd <= 7 ? "ok" : "late"}">${md(h.created_at)} 투입 · ${dd <= 7 ? `${dd}일째 제출` : `${dd}일째 (기한 지남)`}</span>` : `<span class="dl na">문진표 기록 없음</span>`;
     return `<tr data-id="${r.id}"><td><input type="checkbox" class="ck"></td><td>${md(r.created_at)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.company || "")}<br><small class="muted">${esc(r.job || "")}</small></td>
-      <td><div class="thumbs">${SLOTS.map(([k]) => r.photos?.[k] ? `<img src="${r.photos[k]}" alt="">` : `<i>${k === "glove" && r.glove_na ? "해당없음" : "-"}</i>`).join("")}</div></td>
+      <td><div class="thumbs">${SLOTS.map(([k]) => r.photos?.[k] ? `<img src="${r.photos[k]}" alt="">` : `<i>${k === "glove" && r.glove_na ? "해당<br>없음" : "-"}</i>`).join("")}</div></td>
       <td>${dl}</td><td><label class="small"><input type="checkbox" class="hq" ${r.status?.hq ? "checked" : ""}> ${r.status?.hq ? md(r.status.hq) : "제출"}</label></td>
       <td class="nowrap"><button class="btn sm" data-x="view">📄 보기·인쇄</button> <button class="btn sm" data-x="pptx">⬇ PPTX</button> <button class="btn sm danger" data-x="del">삭제</button></td></tr>`;
   }).join("") : `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">아직 제출한 사람이 없습니다. '작성 주소 복사'로 근로자에게 보내세요.</td></tr>`;
