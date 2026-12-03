@@ -4,6 +4,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 import { initRemind, loadRemind } from "./remind.js";
 import { fetchWx, dayName } from "./weather/core.js";
 import { occurrences, state as docState, dday } from "./lib/docdue.js";
+import { icon, fillIcons } from "./lib/icons.js";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // 접속 비밀번호로 열리는 테이블용 (일정 등)
 let sbt = sb;
@@ -16,33 +17,35 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 
 /* ================= 메뉴 =================
    새 화면을 만들면 여기에 한 줄 추가하면 됩니다.  (url 이 없으면 '준비 중' 화면)
-   예) { id: "tbm", name: "TBM보고서", icon: "📋", url: "tbm/" }
+   예) { id: "tbm", name: "TBM보고서", icon: "file", url: "tbm/" }
+   icon 은 lib/icons.js 의 이름 (camera, scale, weather, calendar, vest, userplus, photos, file, shield, building …)
    newWindow: true 를 붙이면 탭 대신 새 창으로 열림                                    */
 const MENUS = [
   { name: "안전 AI 도구", items: [
-    { id: "photo", name: "사진 위험요인 분석", icon: "📷", url: "photo/" },
-    { id: "law", name: "법령·기준 찾기", icon: "⚖", url: "law/" },
-    { id: "weather", name: "날씨 경보", icon: "🌤", url: "weather/" },
+    { id: "photo", name: "사진 위험요인 분석", icon: "camera", url: "photo/" },
+    { id: "law", name: "법령·기준 찾기", icon: "scale", url: "law/" },
+    { id: "weather", name: "날씨 경보", icon: "weather", url: "weather/" },
   ] },
   { name: "안전 서류", items: [
-    { id: "docs", name: "월간 서류", icon: "📅", url: "docs/" },
-    { id: "ppe", name: "보호구 지급대장", icon: "🦺", url: "ppe/" },
-    { id: "newhire", name: "신규채용자", icon: "🆕", url: "newhire/" },
-    { id: "ppephoto", name: "보호구 착용 사진대지", icon: "🦺", url: "ppephoto/" },
+    { id: "docs", name: "월간 서류", icon: "calendar", url: "docs/" },
+    { id: "ppe", name: "보호구 지급대장", icon: "vest", url: "ppe/" },
+    { id: "newhire", name: "신규채용자", icon: "userplus", url: "newhire/" },
+    { id: "ppephoto", name: "보호구 착용 사진대지", icon: "photos", url: "ppephoto/" },
   ] },
   { name: "문서 도구", items: [
-    { id: "pdf", name: "PDF 편집·변환", icon: "📑", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
+    { id: "pdf", name: "PDF 편집·변환", icon: "file", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
   ] },
   { name: "바로가기", items: [
-    { id: "ansim", name: "안심 (SK 안전관리)", icon: "🛡", url: "https://www.ansimpeople.com/", newWindow: true },
-    { id: "erp", name: "신보 ERP", icon: "🏢", url: "https://nw.shinbonet.com:18800/erp/login/login.do", newWindow: true },
+    { id: "ansim", name: "안심 (SK 안전관리)", icon: "shield", url: "https://www.ansimpeople.com/", newWindow: true },
+    { id: "erp", name: "신보 ERP", icon: "building", url: "https://nw.shinbonet.com:18800/erp/login/login.do", newWindow: true },
   ] },
 ];
 const ITEM = Object.fromEntries(MENUS.flatMap(m => m.items.map(i => [i.id, { ...i, top: m.name }])));
 
-$("#nav").innerHTML = `<a href="#" data-open="home" class="active"><i class="ic">⌂</i><span>홈</span></a>` +
+$("#nav").innerHTML = `<a href="#" data-open="home" class="active"><i class="ic">${icon("home")}</i><span>홈</span></a>` +
   MENUS.map(m => `<div class="grp"><span>${esc(m.name)}</span></div>` + m.items.map(i =>
-    `<a href="#" data-open="${i.id}" class="${i.url ? "" : "todo"}"><i class="ic">${i.icon || "•"}</i><span class="nm">${esc(i.name)}${i.sub ? i.sub.map(x => `<small>${esc(x)}</small>`).join("") : ""}</span>${i.newWindow ? '<em class="ext" title="새 창으로 열림">↗</em>' : ""}</a>`).join("")).join("");
+    `<a href="#" data-open="${i.id}" class="${i.url ? "" : "todo"}"><i class="ic">${icon(i.icon || "dot")}</i><span class="nm">${esc(i.name)}${i.sub ? i.sub.map(x => `<small>${esc(x)}</small>`).join("") : ""}</span>${i.newWindow ? `<em class="ext" title="새 창으로 열림">${icon("external")}</em>` : ""}</a>`).join("")).join("");
+fillIcons();
 
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-open]"); if (!a) return;
@@ -107,7 +110,7 @@ $("#logo").onclick = e => { e.preventDefault(); activate("home"); };
 $("#btn-pop").onclick = () => { const u = ITEM[active]?.url; if (u) window.open(new URL(u, location.href).href, "_blank", "noopener"); };
 
 /* ================= 사이드바 접기 ================= */
-const setMini = on => { document.body.classList.toggle("mini", on); $("#side-tg .ic").textContent = on ? "⟩" : "⟨"; store.set("pms.mini", on); };
+const setMini = on => { document.body.classList.toggle("mini", on); $("#side-tg .ic").style.transform = on ? "scaleX(-1)" : ""; store.set("pms.mini", on); };
 $("#side-tg").onclick = () => setMini(!document.body.classList.contains("mini"));
 const PHONE = matchMedia("(max-width:760px)");
 setMini(PHONE.matches ? false : store.get("pms.mini", false));

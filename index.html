@@ -18,9 +18,9 @@
   </a>
   <nav class="nav" id="nav"></nav>
   <div class="side-foot">
-    <button type="button" class="side-btn" id="btn-settings"><i class="ic">⚙</i><span>현장 설정</span></button>
-    <a class="side-btn" href="/__logout" title="접속 비밀번호 다시 묻기"><i class="ic">⎋</i><span>로그아웃</span></a>
-    <button type="button" class="side-btn" id="side-tg" title="사이드바 접기"><i class="ic">⟨</i><span>접기</span></button>
+    <button type="button" class="side-btn" id="btn-settings"><i class="ic" data-icon="sliders"></i><span>현장 설정</span></button>
+    <a class="side-btn" href="/__logout" title="접속 비밀번호 다시 묻기"><i class="ic" data-icon="logout"></i><span>로그아웃</span></a>
+    <button type="button" class="side-btn" id="side-tg" title="사이드바 접기"><i class="ic" data-icon="collapse"></i><span>접기</span></button>
   </div>
 </aside>
 
@@ -28,12 +28,12 @@
 <div class="main">
   <!-- 상단 바 -->
   <header class="topbar">
-    <button type="button" class="m-menu" id="m-menu" aria-label="메뉴 열기">☰</button>
+    <button type="button" class="m-menu" id="m-menu" aria-label="메뉴 열기"><i class="ic" data-icon="menu"></i></button>
     <img class="m-logo" src="/logo-mark.png" alt="">
     <div class="crumb" id="crumb">홈</div>
     <div class="top-r">
-      <button type="button" class="pop" id="btn-pop" title="이 화면을 새 창으로 열기" hidden>새 창으로 열기 ↗</button>
-      <button type="button" class="bell" id="bell" title="중요 일정 알리미">🔔<em id="bell-n" hidden></em></button>
+      <button type="button" class="pop" id="btn-pop" title="이 화면을 새 창으로 열기" hidden>새 창으로 열기 <i class="ic" data-icon="external"></i></button>
+      <button type="button" class="bell" id="bell" title="중요 일정 알리미" aria-label="중요 일정 알리미"><i class="ic" data-icon="bell"></i><em id="bell-n" hidden></em></button>
       <span class="chip" id="site-label">현장</span>
       <span class="avatar" id="avatar">U</span>
     </div>
@@ -47,14 +47,14 @@
       <div class="dash simple">
         <div class="dash-head">
           <div><h1 id="d-hello">안녕하세요</h1><p class="sub" id="d-now"></p></div>
-          <div class="lay-act"><button type="button" class="btn sm" id="lay-reset" hidden>기본 배치로</button><button type="button" class="btn sm" id="lay-edit">✥ 배치 편집</button></div>
+          <div class="lay-act"><button type="button" class="btn sm" id="lay-reset" hidden>기본 배치로</button><button type="button" class="btn sm" id="lay-edit"><i class="ic" data-icon="move"></i>배치 편집</button></div>
         </div>
         <p class="lay-tip" id="lay-tip" hidden>상자의 ⠿ 손잡이를 끌어서 원하는 자리(왼쪽·오른쪽 칸, 위·아래)로 옮기세요. 끝나면 <b>완료</b>를 누르세요.</p>
 
         <div class="grid2" id="dash-grid">
           <div class="col" data-col="0">
           <div class="card remind" id="remind" data-k="remind">
-            <div class="card-h"><h3>📌 중요 일정 알리미 <small id="r-sum"></small></h3>
+            <div class="card-h"><h3><i class="ic" data-icon="pin"></i>중요 일정 알리미 <small id="r-sum"></small></h3>
               <div class="r-act"><button type="button" class="link" id="r-notify"></button><button type="button" class="btn sm primary" id="r-add">+ 일정 추가</button></div></div>
             <div class="r-list" id="r-list"><div class="r-empty">불러오는 중…</div></div>
             <div class="r-foot"><button type="button" class="link" id="r-done-tg">완료한 일정</button></div>
@@ -62,11 +62,11 @@
           </div>
           <div class="col" data-col="1">
             <div class="card" data-k="docs">
-              <div class="card-h"><h3>📅 서류 마감 <em class="wx-badge" id="docs-n" hidden></em></h3><a href="#" data-open="docs" class="link">월간 서류 →</a></div>
+              <div class="card-h"><h3><i class="ic" data-icon="calendar"></i>서류 마감 <em class="wx-badge" id="docs-n" hidden></em></h3><a href="#" data-open="docs" class="link">월간 서류 →</a></div>
               <div id="d-docs" class="wx"><div class="wx-a">불러오는 중…</div></div>
             </div>
             <div class="card" data-k="wx">
-              <div class="card-h"><h3>🌤 날씨 경보 <em class="wx-badge" id="wx-n" hidden></em></h3><a href="#" data-open="weather" class="link">자세히 →</a></div>
+              <div class="card-h"><h3><i class="ic" data-icon="weather"></i>날씨 경보 <em class="wx-badge" id="wx-n" hidden></em></h3><a href="#" data-open="weather" class="link">자세히 →</a></div>
               <div id="d-wx" class="wx"><div class="wx-a">불러오는 중…</div></div>
             </div>
             <div class="card" data-k="term">
@@ -78,10 +78,10 @@
             <div class="card" data-k="quick">
               <div class="card-h"><h3>바로가기</h3></div>
               <div class="quick">
-                <a href="#" data-open="photo"><i>📷</i><span>사진 분석</span></a>
-                <a href="#" data-open="ppe"><i>🦺</i><span>지급대장</span></a>
-                <a href="#" data-open="ansim"><i>🛡</i><span>안심</span></a>
-                <a href="#" data-open="erp"><i>🏢</i><span>신보 ERP</span></a>
+                <a href="#" data-open="photo"><i data-icon="camera"></i><span>사진 분석</span></a>
+                <a href="#" data-open="ppe"><i data-icon="vest"></i><span>지급대장</span></a>
+                <a href="#" data-open="ansim"><i data-icon="shield"></i><span>안심</span></a>
+                <a href="#" data-open="erp"><i data-icon="building"></i><span>신보 ERP</span></a>
               </div>
             </div>
           </div>
@@ -93,11 +93,11 @@
 
 <!-- 휴대폰 아래 메뉴 -->
 <nav class="mnav" id="mnav">
-  <a href="#" data-open="home"><i>⌂</i><span>홈</span></a>
-  <a href="#" data-open="docs"><i>📅</i><span>월간 서류</span></a>
-  <a href="#" data-open="ppe"><i>🦺</i><span>지급대장</span></a>
-  <a href="#" data-open="photo"><i>📷</i><span>사진 분석</span></a>
-  <a href="#" id="mnav-more"><i>☰</i><span>전체 메뉴</span></a>
+  <a href="#" data-open="home"><i data-icon="home"></i><span>홈</span></a>
+  <a href="#" data-open="docs"><i data-icon="calendar"></i><span>월간 서류</span></a>
+  <a href="#" data-open="ppe"><i data-icon="vest"></i><span>지급대장</span></a>
+  <a href="#" data-open="photo"><i data-icon="camera"></i><span>사진 분석</span></a>
+  <a href="#" id="mnav-more"><i data-icon="menu"></i><span>전체 메뉴</span></a>
 </nav>
 <!-- 현장 설정 -->
 <dialog id="dlg-settings">
