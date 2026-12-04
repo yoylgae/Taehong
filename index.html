@@ -7,6 +7,7 @@
 <title>S-on · 신보 현장관리</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600&display=swap">
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
@@ -45,15 +46,54 @@
   <main class="content" id="content">
     <section class="pane" data-pane="home" id="home">
       <div class="dash simple">
-        <div class="dash-head">
-          <div><h1 id="d-hello">안녕하세요</h1><p class="sub" id="d-now"></p></div>
-          <div class="lay-act"><button type="button" class="btn sm" id="lay-reset" hidden>기본 배치로</button><button type="button" class="btn sm" id="lay-edit"><i class="ic" data-icon="move"></i>배치 편집</button></div>
+        <div class="hero">
+          <div class="h-left">
+            <div class="h-eye" id="h-eye">신보 현장관리</div>
+            <h1 class="h-title" id="h-site">현장</h1>
+            <p class="h-sub"><span id="d-hello">안녕하세요</span><br><span id="d-now"></span></p>
+            <div class="glass h-now" id="h-now"><span class="h-lbl">지금 현장 기상</span><div class="h-temp"><b class="num" id="h-t">-</b><span id="h-w">불러오는 중…</span></div><div class="h-st" id="h-st"></div></div>
+          </div>
+          <div class="h-stage">
+            <div class="stage">
+              <svg class="iso" viewBox="0 0 680 560" aria-hidden="true">
+<polygon points="290.0,175.0 664.1,391.0 402.2,542.2 28.1,326.2" fill="#e0ddd6" stroke="#d0ccc4"/>
+<polygon points="155.9,252.4 530.1,468.4 517.6,475.6 143.5,259.6" fill="#d4d0c8"/>
+<polygon points="208.9,265.0 396.0,373.0 396.0,286.6 208.9,178.6" fill="#ecebe7" stroke="#c9c6bf"/><polygon points="495.8,315.4 396.0,373.0 396.0,286.6 495.8,229.0" fill="#d8d5ce" stroke="#c9c6bf"/><polygon points="308.7,121.0 495.8,229.0 396.0,286.6 208.9,178.6" fill="#fbfaf8" stroke="#c9c6bf"/>
+<line x1="489.5" y1="297.4" x2="402.2" y2="347.8" stroke="#bdb9b1" stroke-width="1.2"/><line x1="489.5" y1="275.8" x2="402.2" y2="326.2" stroke="#bdb9b1" stroke-width="1.2"/><line x1="489.5" y1="254.2" x2="402.2" y2="304.6" stroke="#bdb9b1" stroke-width="1.2"/>
+<polygon points="433.4,380.2 526.9,434.2 526.9,383.8 433.4,329.8" fill="#ecebe7" stroke="#c9c6bf"/><polygon points="608.0,387.4 526.9,434.2 526.9,383.8 608.0,337.0" fill="#d8d5ce" stroke="#c9c6bf"/><polygon points="514.5,283.0 608.0,337.0 526.9,383.8 433.4,329.8" fill="#fbfaf8" stroke="#c9c6bf"/>
+<polygon points="290.0,448.6 377.3,499.0 377.3,465.9 290.0,415.5" fill="#ecebe7" stroke="#c9c6bf"/><polygon points="452.1,455.8 377.3,499.0 377.3,465.9 452.1,422.7" fill="#d8d5ce" stroke="#c9c6bf"/><polygon points="364.8,372.3 452.1,422.7 377.3,465.9 290.0,415.5" fill="#fbfaf8" stroke="#c9c6bf"/>
+<polygon points="171.5,322.6 196.5,337.0 196.5,318.3 171.5,303.9" fill="#f6c9a8" stroke="#e0a477"/><polygon points="215.2,326.2 196.5,337.0 196.5,318.3 215.2,307.5" fill="#f08a4b" stroke="#e0a477"/><polygon points="190.2,293.1 215.2,307.5 196.5,318.3 171.5,303.9" fill="#ffffff" stroke="#e0a477"/>
+<polygon points="196.5,373.0 221.4,387.4 221.4,368.7 196.5,354.3" fill="#f6c9a8" stroke="#e0a477"/><polygon points="240.1,376.6 221.4,387.4 221.4,368.7 240.1,357.9" fill="#f08a4b" stroke="#e0a477"/><polygon points="215.2,343.5 240.1,357.9 221.4,368.7 196.5,354.3" fill="#ffffff" stroke="#e0a477"/>
+<line x1="321.2" y1="373.0" x2="321.2" y2="207.4" stroke="#1f2328" stroke-width="3"/><line x1="246.4" y1="164.2" x2="427.2" y2="268.6" stroke="#1f2328" stroke-width="3"/><line x1="408.5" y1="257.8" x2="408.5" y2="315.4" stroke="#1f2328" stroke-width="1"/><polygon points="321.2,193.0 246.4,164.2 427.2,268.6" fill="none" stroke="#1f2328"/>
+<path d="M321 207 L470 120" stroke="#d9480f" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>
+<path d="M193 306 L90 250" stroke="#d9480f" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>
+<path d="M371 419 L470 470" stroke="#6b6f76" stroke-width="1.5" stroke-dasharray="5 5" fill="none"/>
+<circle cx="321" cy="207" r="13" fill="#d9480f" opacity=".2"/><circle cx="321" cy="207" r="6" fill="#d9480f"/>
+<circle cx="193" cy="306" r="13" fill="#d9480f" opacity=".2"/><circle cx="193" cy="306" r="6" fill="#d9480f"/>
+<circle cx="371" cy="419" r="12" fill="#1f2328" opacity=".15"/><circle cx="371" cy="419" r="5.5" fill="#1f2328"/>
+</svg>
+              <a href="#" data-open="weather" class="glass co" id="co-wx" style="left:64.7%;top:9%"><div class="co-h"><span>작업중지 기준</span><span class="num" id="co-wx-d">-</span></div><div class="co-t" id="co-wx-t">불러오는 중…</div><div class="co-s" id="co-wx-s"></div></a>
+              <a href="#" data-open="docs" class="glass co" id="co-docs" style="left:0;top:31%"><div class="co-h"><span>월간 서류</span><span class="num" id="co-docs-d">-</span></div><div class="co-t" id="co-docs-t">불러오는 중…</div><div class="co-s" id="co-docs-s"></div></a>
+              <a href="#" data-open="newhire" class="glass co" id="co-nh" style="left:66.5%;top:77%"><div class="co-h"><span>신규 투입 · 7일</span><span class="num" id="co-nh-d">-</span></div><div class="co-t" id="co-nh-t">불러오는 중…</div><div class="co-s" id="co-nh-s"></div></a>
+            </div>
+          </div>
+          <aside class="glass h-wind" aria-label="사흘 최대 순간풍속">
+            <div class="hw-h"><h2>최대 순간풍속</h2><span>m/s · 작업시간</span></div>
+            <div class="hw-bars" id="hw-bars"></div>
+            <div class="hw-foot" id="hw-foot"></div>
+          </aside>
         </div>
-        <div class="kpis" id="kpis">
-          <a href="#" class="kpi" data-open="weather" id="k-wx"><span class="k-label">날씨 경보 (오늘·내일)</span><span class="k-val" id="kv-wx">-</span><span class="k-sub">작업기준 도달 건수</span></a>
-          <a href="#" class="kpi" data-open="docs" id="k-docs"><span class="k-label">서류 마감 임박·지남</span><span class="k-val" id="kv-docs">-</span><span class="k-sub">월간 서류 기준</span></a>
-          <div class="kpi info"><span class="k-label">공정 진행률</span><span class="k-val" id="kv-prog">-</span><span class="k-sub" id="kv-prog-s">공사기간 기준</span></div>
-          <div class="kpi info"><span class="k-label">잔여 공기</span><span class="k-val" id="kv-left">-</span><span class="k-sub" id="kv-end">준공 예정일</span></div>
+
+        <div class="kpis tr" id="kpis">
+          <div class="kpi glass info"><div class="k-top"><span class="k-label">공정 진행 (공기 기준)</span><em class="pill" id="kv-left">-</em></div><span class="k-val num" id="kv-prog">-</span><div class="bar"><i id="kb-prog"></i></div><div class="k-ends"><span class="num" id="kv-s">-</span><span class="num" id="kv-end">-</span></div></div>
+          <a href="#" class="kpi glass" data-open="docs" id="k-docs"><div class="k-top"><span class="k-label">이번 달 서류</span><em class="pill" id="kv-docs">-</em></div><span class="k-val num" id="kv-dn">-</span><div class="bar stack" id="kb-docs"></div><div class="k-leg" id="kl-docs"></div></a>
+          <a href="#" class="kpi glass" data-open="newhire" id="k-nh"><div class="k-top"><span class="k-label">신규자 사진대지 · 14일</span><em class="pill num" id="kv-nhn">-</em></div><span class="k-val num" id="kv-nh">-</span><div class="trk" id="kb-nh"></div><div class="k-leg"><span><i class="dk"></i>모두 제출</span><span><i></i>투입 없음</span><span class="bad"><i class="or"></i>미제출 있음</span></div></a>
+          <div class="kpi glass act"><span class="k-label">바로 실행</span><a href="#" data-open="weather" class="go dark">작업중지 · 날씨 경보 <span aria-hidden="true">→</span></a><a href="#" data-open="newhire" class="go">신규자 QR 안내문 <span aria-hidden="true">→</span></a></div>
+        </div>
+
+        <div class="dash-head">
+          <h2 class="sec-t">업무 상자</h2>
+          <div class="lay-act"><button type="button" class="btn sm" id="lay-reset" hidden>기본 배치로</button><button type="button" class="btn sm" id="lay-edit"><i class="ic" data-icon="move"></i>배치 편집</button></div>
         </div>
         <p class="lay-tip" id="lay-tip" hidden>상자의 ⠿ 손잡이를 끌어서 원하는 자리(왼쪽·오른쪽 칸, 위·아래)로 옮기세요. 끝나면 <b>완료</b>를 누르세요.</p>
 

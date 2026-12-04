@@ -159,7 +159,9 @@ async function loadDash() {
   const now = new Date(), today = ymd(now);
   const h = now.getHours();
   $("#d-hello").textContent = `${h < 12 ? "좋은 아침입니다" : h < 18 ? "안녕하세요" : "수고하셨습니다"}, ${site.user_name || "사용자"}님`;
-  $("#d-now").textContent = `${today} ${["일", "월", "화", "수", "목", "금", "토"][now.getDay()]}요일 · ${site.site_name || "현장 설정을 해주세요"}`;
+  $("#d-now").textContent = `${today.replaceAll("-", ". ")} (${["일", "월", "화", "수", "목", "금", "토"][now.getDay()]})`;
+  $("#h-site").textContent = site.site_name || "현장 설정을 해주세요";
+  $("#h-eye").textContent = site.site_code ? `신보 현장관리 · ${site.site_code}` : "신보 현장관리";
 
   if (site.start_date && site.end_date) {
     const s = new Date(site.start_date), e = new Date(site.end_date), total = Math.round((e - s) / DAY) + 1;
@@ -169,13 +171,13 @@ async function loadDash() {
     $("#d-done").textContent = `${done}일 (${pd}%)`;
     $("#d-left").textContent = `${left}일`;
     $("#p-done").style.width = pd + "%";
-    $("#kv-prog").textContent = `${pd}%`; $("#kv-prog-s").textContent = `${done}일 경과 / 총 ${total}일`;
-    $("#kv-left").textContent = `${left}일`; $("#kv-end").textContent = `준공 예정 ${site.end_date}`;
+    $("#kv-prog").innerHTML = `${pd}<small>%</small>`; $("#kb-prog").style.width = pd + "%";
+    $("#kv-left").textContent = left > 0 ? `D-${left}` : "준공"; $("#kv-s").textContent = site.start_date.replaceAll("-", "."); $("#kv-end").textContent = site.end_date.replaceAll("-", ".");
   } else {
     $("#d-term").innerHTML = `<a href="#" class="link set-link">현장 설정에서 공사기간을 입력하세요</a>`;
     $("#d-done").textContent = $("#d-left").textContent = "-";
     $("#p-done").style.width = "0";
-    $("#kv-prog").textContent = $("#kv-left").textContent = "-";
+    $("#kv-prog").textContent = $("#kv-left").textContent = "-"; $("#kb-prog").style.width = "0";
   }
 
   loadRemind([]);
@@ -198,8 +200,32 @@ async function loadWx() {
       ${d.alerts.length ? d.alerts.map(a => `<div class="wx-a ${a.sev}">${a.kind === "heat" ? "🔥" : a.kind === "wind" ? "💨" : a.kind === "rain" ? "🌧" : "🧊"} ${esc(a.title)}</div>`).join("") : `<div class="wx-a ok">✔ 작업기준 도달 없음</div>`}</div>`).join("");
     const n = days.slice(0, 2).reduce((s, d) => s + d.alerts.filter(a => a.sev !== "info").length, 0);
     $("#wx-n").textContent = n ? `경보 ${n}건` : ""; $("#wx-n").hidden = !n;
-    setKpi("#k-wx", "#kv-wx", n);
-  } catch (e) { el.innerHTML = `<div class="wx-a">예보를 불러오지 못했습니다</div>`; }
+    heroWx(wx, days);
+  } catch (e) { el.innerHTML = `<div class="wx-a">예보를 불러오지 못했습니다</div>`; $("#h-w").textContent = $("#co-wx-t").textContent = "예보를 불러오지 못했습니다"; $("#hw-bars").innerHTML = ""; $("#hw-foot").textContent = "예보를 불러오지 못했습니다. 잠시 뒤 다시 불러옵니다."; }
+}
+const WIND = 10; // 크레인·고소작업 작업중지 순간풍속 기준 (weather/core.js DEF.wind)
+function heroWx(wx, days) {
+  // 지금 기온: 현재 시각에 가장 가까운 시간값
+  const hrs = days.flatMap(d => d.all), nowT = Date.now();
+  const cur = hrs.reduce((b, h) => Math.abs(new Date(h.time + ":00+09:00") - nowT) < Math.abs(new Date(b.time + ":00+09:00") - nowT) ? h : b, hrs[0]);
+  if (cur) { $("#h-t").textContent = `${Math.round(cur.t)}°`; $("#h-w").textContent = `풍속 ${cur.ws.toFixed(1)} m/s · 체감 ${Math.round(cur.feel)}°`; }
+  const al = days.slice(0, 2).flatMap((d, i) => d.alerts.filter(a => a.sev !== "info").map(a => ({ ...a, i, d })));
+  $("#h-st").textContent = al.length ? `오늘·내일 경보 ${al.length}건` : "오늘·내일 작업기준 도달 없음";
+  $("#h-st").className = "h-st " + (al.length ? "bad" : "ok");
+  // 크레인 콜아웃: 사흘 중 기준 넘는 첫날, 없으면 가장 센 날
+  const over = days.findIndex(d => d.gustMax >= WIND), k = over >= 0 ? over : days.reduce((b, d, i) => d.gustMax > days[b].gustMax ? i : b, 0), d = days[k];
+  $("#co-wx").classList.toggle("bad", over >= 0);
+  $("#co-wx-d").textContent = over >= 0 ? (k === 0 ? "오늘" : `D-${k}`) : "정상";
+  $("#co-wx-t").textContent = over >= 0 ? "크레인 · 고소작업 중지" : "크레인 · 고소작업 가능";
+  $("#co-wx-s").innerHTML = `${esc(dayName(d.date, k))} 순간 <b class="num">${d.gustMax.toFixed(1)}</b> m/s · 기준 ${WIND}`;
+  // 풍속 막대
+  const top = Math.max(WIND * 1.4, ...days.map(x => x.gustMax));
+  $("#hw-bars").innerHTML = `<div class="hw-plot"><div class="hw-line" style="bottom:${WIND / top * 100}%"><span>기준 ${WIND}</span></div>` + days.map(x => { const p = Math.max(3, x.gustMax / top * 100);
+    return `<div class="hw-c${x.gustMax >= WIND ? " over" : ""}"><i style="height:${p}%"></i><span class="num" style="bottom:calc(${p}% + 4px)">${x.gustMax.toFixed(1)}</span></div>`; }).join("") + `</div><div class="hw-x">${days.map((x, i) => `<em>${esc(dayName(x.date, i).split(" ")[0])}</em>`).join("")}</div>`;
+  const cold = days.reduce((b, x) => x.tMin < b.tMin ? x : b, days[0]);
+  const ca = days.flatMap(x => x.alerts).find(a => a.kind === "cold" || a.kind === "heat");
+  $("#hw-foot").innerHTML = ca ? `${esc(ca.title.split(" — ")[0])} — <b>${esc(dayName(days[days.findIndex(x => x.alerts.includes(ca))].date, days.findIndex(x => x.alerts.includes(ca))))}</b>`
+    : `사흘 최저 <b class="num">${cold.tMin.toFixed(0)}°C</b> · 최고 <b class="num">${Math.max(...days.map(x => x.tMax)).toFixed(0)}°C</b>`;
 }
 loadWx(); setInterval(loadWx, 30 * 60 * 1000);
 
@@ -219,15 +245,45 @@ async function loadDocs() {
   el.innerHTML = list.length ? list.slice(0, 6).map(({ o, s }) => `<div class="wx-a ${s === "late" ? "danger" : "warn"}"><b>${dday(o.due)}</b> ${esc(o.rule.name.replace(/\s*\(.*$/, ""))}</div>`).join("") + (list.length > 6 ? `<div class="wx-a">외 ${list.length - 6}건</div>` : "")
     : `<div class="wx-a ok">✔ 마감 임박·지난 서류 없음</div>`;
   $("#docs-n").textContent = list.length ? `${list.length}건` : ""; $("#docs-n").hidden = !list.length;
-  setKpi("#k-docs", "#kv-docs", list.length);
-}
-/* 요약 지표 칸: 0건이면 초록 막대, 있으면 빨간 막대 */
-function setKpi(box, val, n) {
-  const b = $(box); if (!b) return;
-  $(val).textContent = `${n}건`;
-  b.classList.toggle("alert", n > 0); b.classList.toggle("ok", !n);
+  // 이번 달 막대 (완료 / 남음 / 지남)
+  const cur = occ.filter(o => o.due.getFullYear() === y && o.due.getMonth() === m - 1).map(o => docState(o, R[o.rule.key + "|" + o.period])).filter(x => x !== "skip");
+  const c = { done: cur.filter(x => x === "done").length, late: cur.filter(x => x === "late").length }; c.open = cur.length - c.done - c.late;
+  $("#kv-dn").innerHTML = cur.length ? `${c.done}<small> / ${cur.length} 완료</small>` : `<small>이번 달 일정 없음</small>`;
+  $("#kb-docs").innerHTML = cur.length ? [["done", c.done], ["open", c.open], ["late", c.late]].filter(x => x[1]).map(([k, v]) => `<i class="${k}" style="flex:${v}"></i>`).join("") : "";
+  $("#kl-docs").innerHTML = `<span><i class="dk"></i>완료 ${c.done}</span><span><i></i>남음 ${c.open}</span><span class="bad"><i class="or"></i>지남 ${c.late}</span>`;
+  const late = list.filter(x => x.s === "late");
+  $("#kv-docs").textContent = late.length ? `지남 ${late.length}` : list.length ? `임박 ${list.length}` : "정상";
+  $("#k-docs").classList.toggle("alert", !!late.length);
+  const f = list[0];
+  $("#co-docs").classList.toggle("bad", !!late.length);
+  $("#co-docs-d").textContent = f ? dday(f.o.due) : "정상";
+  $("#co-docs-t").textContent = f ? f.o.rule.name.replace(/\s*\(.*$/, "") : "마감 임박·지난 서류 없음";
+  $("#co-docs-s").textContent = list.length > 1 ? `외 ${list.length - 1}건 · ${late.length ? `지남 ${late.length}건` : "임박"}` : f ? (f.s === "late" ? "마감 지남" : "마감 임박") : "이번 달 서류 확인";
 }
 loadDocs(); setInterval(loadDocs, 30 * 60 * 1000);
+
+/* ================= 홈: 신규채용자 · 보호구 착용 사진대지 (이름·개인정보는 화면에 안 씀, 건수만) ================= */
+async function loadNh() {
+  const kst = t => new Date(new Date(t).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const [nh, pp] = await Promise.all([sbt.from("newhire").select("created_at,name").gte("created_at", since), sbt.from("ppe_photo").select("name").gte("created_at", new Date(Date.now() - 60 * 864e5).toISOString())]);
+  if (nh.error) { $("#co-nh-t").textContent = "불러오지 못했습니다"; return; }
+  const got = new Set((pp.data || []).map(r => (r.name || "").replace(/\s/g, "")));
+  const rows = (nh.data || []).map(r => ({ d: kst(r.created_at), ok: got.has((r.name || "").replace(/\s/g, "")) }));
+  const days = Array.from({ length: 14 }, (_, i) => kst(Date.now() - (13 - i) * 864e5));
+  $("#kb-nh").innerHTML = days.map(d => { const a = rows.filter(r => r.d === d), miss = a.filter(r => !r.ok).length;
+    return `<i class="${!a.length ? "" : miss ? "or" : "dk"}" title="${+d.slice(5, 7)}/${+d.slice(8)} · ${a.length ? `투입 ${a.length}명${miss ? ` · 미제출 ${miss}` : ""}` : "투입 없음"}"></i>`; }).join("");
+  const miss = rows.filter(r => !r.ok).length;
+  $("#kv-nhn").textContent = `${rows.length}명`;
+  $("#kv-nh").innerHTML = rows.length ? `${Math.round((rows.length - miss) / rows.length * 100)}<small>% 제출</small>` : `<small>투입 없음</small>`;
+  $("#k-nh").classList.toggle("alert", !!miss);
+  const wk = rows.filter(r => r.d >= days[7]), wm = wk.filter(r => !r.ok).length;
+  $("#co-nh").classList.toggle("bad", !!wm);
+  $("#co-nh-d").textContent = `${wk.length}명`;
+  $("#co-nh-t").textContent = wk.length ? (wm ? `사진대지 ${wm}명 미제출` : "사진대지 모두 제출") : "최근 7일 투입 없음";
+  $("#co-nh-s").textContent = "문진표 · 보호구 착용 사진대지";
+}
+loadNh(); setInterval(loadNh, 30 * 60 * 1000);
 
 /* ================= 홈: 상자 배치 (끌어서 옮기기, 이 브라우저에 저장) ================= */
 const LAY_KEY = "pms.homeLayout";
