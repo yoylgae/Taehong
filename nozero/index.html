@@ -1,0 +1,26 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일일 무재해 확인서</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../lib/ui.css"><link rel="stylesheet" href="style.css">
+</head><body><main class="noprint">
+<div class="head"><div><h1>일일 무재해 확인서</h1><p class="sub">근로자가 퇴근 전 skeprules에서 한 서명을 날짜별 확인서(SB-SSM-14.4장-04)로 모아 출력합니다. 근거: 현장 안전보건경영매뉴얼 14.4장 2.7.1.6 — 퇴근 전 근로자 서명, 현장 보관</p></div>
+  <div class="row"><button class="btn" id="b-copy">🔗 서명 주소 복사</button><button class="btn" id="b-poster">🖨 QR 안내문</button></div></div>
+
+<section class="card">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <div class="row" style="align-items:center"><button class="btn sm" id="d-prev" aria-label="전날">◀</button><input type="date" id="d"><button class="btn sm" id="d-next" aria-label="다음날">▶</button><button class="btn sm" id="d-today">오늘</button></div>
+    <div class="row" style="align-items:center"><span class="muted small" id="sum"></span><button class="btn sm primary" id="b-print">🖨 확인서 출력</button></div>
+  </div>
+  <div class="strip" id="strip" aria-label="최근 14일 서명 인원"></div>
+  <div class="alert" id="alert" hidden></div>
+  <div class="tbl-wrap"><table class="t" id="tbl"><thead><tr><th>NO.</th><th>성명</th><th>소속 · 직종</th><th>서명 시각</th><th>무재해</th><th>휴게시간</th><th>서명</th><th></th></tr></thead><tbody></tbody></table></div>
+  <p class="muted small">같은 날 같은 사람이 다시 서명하면 마지막 서명으로 바뀝니다. 서명은 개인정보이니 출력·보관 후 필요 없으면 지우세요.</p>
+</section>
+</main>
+<div class="fv" id="fv" hidden>
+  <div class="fv-top noprint"><b id="fv-t"></b><span class="sp"></span><button class="btn sm primary" id="fv-print">🖨 인쇄</button><button class="btn sm" id="fv-x">닫기</button></div>
+  <div class="fv-body" id="fv-body"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>

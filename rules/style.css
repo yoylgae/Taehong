@@ -227,3 +227,18 @@ body.nh-mode main{padding-top:0}
 .pp-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.pp-sum figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}.pp-sum img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}.pp-sum figcaption{font-size:12px;padding:4px 6px;font-weight:700}
 .nh-next{margin:18px auto 10px;max-width:360px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:12px;font-size:13.5px}.nh-next .ph-run{margin-top:8px;background:#1e3a5f}
 .pp-slot .pp-h,.pp-slot .pp-h b,.nh-body .miss>.pp-h{color:#fff}
+/* 퇴근 무재해 서명 */
+.newhire.ok{background:linear-gradient(135deg,#c2410c,#9a3412);box-shadow:0 4px 14px rgba(194,65,12,.25)}
+.ok-top{background:#9a3412}
+.ok-who{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.ok-who b{font-size:18px;display:block}.ok-who small{color:#4b5563;font-size:13.5px}
+.ok-who .btn2{flex:none;padding:8px 12px}
+.ok-me{margin-bottom:6px}
+.ok-q{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.ok-q p{margin:0 0 10px;font-size:15px;line-height:1.5}
+.ok-q .chip{flex:1;min-height:46px}
+.ok-q .chip.on{background:#166534;border-color:#166534;color:#fff}
+.ok-q .chip.on.bad{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.ok-bad{background:#fef2f2;border:1px solid #fecaca;border-radius:14px;padding:12px 14px;margin:-4px 0 12px;color:#991b1b;font-size:14px}
+.ok-bad textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #fca5a5;border-radius:10px;margin-top:4px}
+.ok-hint{font-size:13px;color:#4b5563;margin:8px 2px 0;line-height:1.5}

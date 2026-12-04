@@ -31,6 +31,7 @@ const MENUS = [
     { id: "ppe", name: "보호구 지급대장", icon: "vest", url: "ppe/" },
     { id: "newhire", name: "신규채용자", icon: "userplus", url: "newhire/" },
     { id: "ppephoto", name: "보호구 착용 사진대지", icon: "photos", url: "ppephoto/" },
+    { id: "nozero", name: "일일 무재해 확인서", icon: "shield", url: "nozero/" },
   ] },
   { name: "문서 도구", items: [
     { id: "pdf", name: "PDF 편집·변환", icon: "file", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
