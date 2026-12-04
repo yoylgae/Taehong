@@ -45,3 +45,4 @@ body.fv-open{overflow:hidden}
   .a4{margin:0;box-shadow:none;page-break-after:always;break-after:page}.a4:last-child{page-break-after:auto;break-after:auto}
 }
 @media (max-width:760px){.strip{grid-template-columns:repeat(7,minmax(0,1fr))}}
+.a4 td.nm.sm{font-size:8pt;letter-spacing:-.03em}

@@ -48,7 +48,7 @@ $("#d-today").onclick = () => { day = kst(); load(); };
 
 /* 확인서 A4 — 매뉴얼 첨부5 양식 (1~20 | 21~40) */
 function sheet(list, page, pages) {
-  const cell = (r, n) => r ? `<td class="n">${n}</td><td class="nm">${esc(r.name)}</td><td class="sg">${r.ok && signSrc(r.sign) ? `<img src="${signSrc(r.sign)}" alt="">` : r.ok ? "" : `<span class="x">사고 있음</span>`}</td><td class="sg">${r.rest_ok && signSrc(r.sign) ? `<img src="${signSrc(r.sign)}" alt="">` : r.rest_ok ? "" : `<span class="x">못 쉼</span>`}</td>`
+  const cell = (r, n) => r ? `<td class="n">${n}</td><td class="nm${r.name.length > 5 ? " sm" : ""}">${esc(r.name)}</td><td class="sg">${r.ok && signSrc(r.sign) ? `<img src="${signSrc(r.sign)}" alt="">` : r.ok ? "" : `<span class="x">사고 있음</span>`}</td><td class="sg">${r.rest_ok && signSrc(r.sign) ? `<img src="${signSrc(r.sign)}" alt="">` : r.rest_ok ? "" : `<span class="x">못 쉼</span>`}</td>`
     : `<td class="n">${n}</td><td></td><td></td><td></td>`;
   const base = page * 40;
   let body = ""; for (let i = 0; i < 20; i++) body += `<tr>${cell(list[i], base + i + 1)}<td class="gap"></td>${cell(list[i + 20], base + i + 21)}</tr>`;
