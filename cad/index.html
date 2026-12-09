@@ -124,6 +124,7 @@ select{background:var(--bg3);border:1px solid var(--line);border-radius:6px;padd
 .aiLibHead{display:flex;justify-content:space-between;align-items:center;font-size:13px}
 .aiLibRow{display:flex;align-items:center;gap:6px;font-size:13px;padding:2px 0}.aiLibRow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aiLibRow button{padding:2px 8px}
 .aiPanel>*{flex:none}.aiPanel>.aiLog{flex:1 1 160px}#aiIn{min-height:64px}
+.aiClaude{display:block;padding:8px 10px;border:1px solid var(--acc);border-radius:6px;color:#dbeafe;text-decoration:none;font-size:13px}.aiClaude:hover{background:#1e3a8a}
 
 </style>
 </head>
@@ -206,6 +207,7 @@ select{background:var(--bg3);border:1px solid var(--line);border-radius:6px;padd
     <div class="sideBody" data-sb="props" hidden><div id="propBody" class="propBody"></div></div>
     <div class="sideBody" data-sb="ai" hidden><div id="aiPanel" class="aiPanel off">
       <p id="aiState" class="aiState">AI 연결 확인 중…</p>
+      <a id="aiClaude" class="aiClaude" href="https://claude.ai/artifact/N8kV2rSm2dAEMSGRH5pQTv" target="_blank" rel="noopener" hidden>관리자: 내 Claude 계정으로 CAD 열기 ↗</a>
       <div id="aiLog" class="aiLog" aria-live="polite"></div>
       <div class="aiQ"><button data-aiq="화면 빈 곳에 22.9kV 수전 가설변대 단선도를 그려줘 (COS, LA, 변압기 500kVA, MCCB, 접지 포함)">단선도</button><button data-aiq="선택한 객체가 무엇인지 설명하고, 도면층과 문자를 정리할 점을 알려줘">선택 설명</button><button data-aiq="이 도면에 분전반이 몇 개 있는지, 이름과 위치를 표로 정리해줘">분전반 개수</button><button data-aiq="선택한 두 지점 사이에 케이블 경로를 그리고 길이를 문자로 표기해줘">케이블 경로</button></div>
       <textarea id="aiIn" rows="3" placeholder="예: 오른쪽 빈 곳에 분전반 M8 외형(600×1800)을 그리고 이름 표기"></textarea>
@@ -1309,6 +1311,7 @@ async function aiInit(){aiEl('aiRules').value=aiRules();renderAiLib();
   try{aiSample=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){aiSample=null}
   if(aiSample)aiVia='claude';else if(await siteAiAvailable()){aiSample=siteSample;aiVia='site'}
   aiEl('aiState').textContent=aiVia==='claude'?'Claude 연결됨 · 사용하는 분의 Claude 계정으로 실행됩니다':aiVia==='site'?'S-on AI 서버 연결됨 · 회사 AI 연결로 실행됩니다':'AI는 S-on 홈페이지나 claude.ai에서 열었을 때 사용할 수 있습니다.';
+  aiEl('aiClaude').hidden=aiVia==='claude';
   aiEl('aiPanel').classList.toggle('off',!aiSample)}
 async function aiAsk(text){if(!aiSample){toast('S-on 홈페이지나 claude.ai에서 열었을 때만 AI를 쓸 수 있습니다');return}if(aiBusy)return;text=text.trim();if(!text)return;
   aiBubble('me',text);const out=aiBubble('ai','생각하는 중…');aiUndoDone=false;aiMade=[];const ac=new AbortController();aiBusy=ac;aiEl('aiSend').hidden=true;aiEl('aiStop').hidden=false;
@@ -1316,7 +1319,7 @@ async function aiAsk(text){if(!aiSample){toast('S-on 홈페이지나 claude.ai�
   try{const r=await aiSample(msgs,{tools:AI_TOOLS,modelTier:'default',cache:false,signal:ac.signal,onText:({text:t})=>{out.textContent=t||'생각하는 중…';aiEl('aiLog').scrollTop=1e9}});
     out.textContent=r.text||'(답 없음)';aiHist.push({role:'user',content:text},{role:'assistant',content:r.text||''});
     if(aiMade.length){sel=new Set(aiMade.filter(e=>doc.ents.includes(e)));redraw();log(`AI가 객체 ${aiMade.length}개를 그렸습니다 (Ctrl+Z로 되돌리기)`)}else if(aiUndoDone)log('AI가 도면을 수정했습니다 (Ctrl+Z로 되돌리기)')}
-  catch(e){if(e&&e.code==='not_granted'){out.textContent='AI 사용이 허용되지 않았습니다.';aiEl('aiPanel').classList.add('off')}else if(e&&e.code==='rate_limited')out.textContent='요청이 많아 잠시 쉬어야 합니다. 조금 뒤 다시 시도해 주세요.';else if(ac.signal.aborted)out.textContent=(e&&e.text||out.textContent)+' (중지됨)';else out.textContent='오류: '+(e&&e.message||e)}
+  catch(e){if(e&&e.code==='not_granted'){out.textContent='AI 사용이 허용되지 않았습니다.';aiEl('aiPanel').classList.add('off')}else if(e&&e.code==='rate_limited')out.textContent='요청이 많아 잠시 쉬어야 합니다. 조금 뒤 다시 시도해 주세요.';else if(ac.signal.aborted)out.textContent=(e&&e.text||out.textContent)+' (중지됨)';else out.textContent='오류: '+(e&&e.message||e)+(aiVia==='site'?'\n\n회사 AI 연결이 아직 준비되지 않았습니다. 관리자는 위의 "내 Claude 계정으로 CAD 열기"를 쓰세요 (도면은 저장(.json) 후 그쪽에서 열기).':'')}
   finally{aiBusy=null;aiEl('aiSend').hidden=false;aiEl('aiStop').hidden=true;queueSave()}}
 function renderAiLib(){const L=aiLib();const box=aiEl('aiLib');box.textContent='';if(!L.length){box.innerHTML='<p class="aiHint">아직 없습니다. 도면에서 심볼을 선택한 뒤 "선택을 심볼로 저장"을 누르세요.</p>';return}
   for(const s of L){const r=document.createElement('div');r.className='aiLibRow';const n=document.createElement('span');n.textContent=s.name;n.title=s.desc||'';const ins=document.createElement('button');ins.textContent='삽입';ins.onclick=()=>{aiPendSym=s.name;run('AISYMBOL')};const del=document.createElement('button');del.textContent='×';del.title='삭제';
