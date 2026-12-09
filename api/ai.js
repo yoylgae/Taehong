@@ -132,13 +132,13 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({ text, links, searched });
     }
-    if (task === "cad") { // S-n CAD AI 도우미: 도구 호출(tool_use)은 브라우저가 실행하고 결과를 다시 보냄
+    if (task === "cad" || task === "sheet") { // S-n CAD · S-n 시트 AI 도우미: 도구 호출(tool_use)은 브라우저가 실행하고 결과를 다시 보냄
       const okBlock = b => b && typeof b === "object" && ["text", "tool_use", "tool_result"].includes(b.type);
       const msgs = (body.messages || []).slice(-40).map(m => ({ role: m.role === "assistant" ? "assistant" : "user",
         content: typeof m.content === "string" ? m.content.slice(0, 30000) : (Array.isArray(m.content) ? m.content.filter(okBlock).slice(0, 40) : "") }))
         .filter(m => m.content && m.content.length);
       if (!msgs.length || msgs[0].role !== "user") return res.status(400).json({ error: "요청이 없습니다" });
-      const tools = (body.tools || []).slice(0, 10).filter(t => t && /^[a-z_]{1,40}$/.test(t.name))
+      const tools = (body.tools || []).slice(0, 16).filter(t => t && /^[a-z_]{1,40}$/.test(t.name))
         .map(t => ({ name: t.name, description: String(t.description || "").slice(0, 1500), input_schema: t.input_schema || { type: "object", properties: {} } }));
       const r = await claude(req, { max_tokens: 8000, system: String(body.system || "").slice(0, 12000), messages: msgs, ...(tools.length ? { tools } : {}) });
       const j = await r.json();

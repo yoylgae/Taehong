@@ -40,6 +40,7 @@ const MENUS = [
   { name: "문서 도구", items: [
     { id: "pdf", name: "PDF 편집·변환", icon: "file", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
     { id: "cad", name: "S-n CAD (웹 캐드)", icon: "edit", url: "cad/", sub: ["DWG·DXF 열기 · AI 도면 도우미"] },
+    { id: "sheet", name: "S-n 시트 (웹 엑셀)", icon: "table", url: "sheet/", sub: ["엑셀 열기·저장 · 수식·피벗·차트 · AI 도우미"] },
   ] },
   ...(ROLE === "admin" ? [{ name: "관리", items: [
     { id: "guests", name: "게스트 승인", icon: "userplus", url: "guests/", sub: ["카카오 로그인 요청 승인·차단"] },
