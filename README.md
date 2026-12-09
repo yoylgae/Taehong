@@ -22,3 +22,11 @@
   미들웨어가 `/__dbtoken` 으로 Vercel 환경변수 `DB_TOKEN` 을 내려 주고, 화면은 이를 `x-pms-token` 헤더로 보냄.
   DB 쪽은 `public.pms_ok()` 가 `private.gate.token` 과 비교(RLS·저장소 정책 모두).
   토큰을 바꾸려면 `DB_TOKEN` 과 `private.gate` 값을 같이 바꾸고 재배포.
+
+## 카카오 게스트 로그인
+- 접속 비밀번호를 아는 사람 = **관리자**. 그 밖의 사람은 로그인 화면의 "카카오로 들어가기"로 요청 → 관리자가 메뉴 **관리 › 게스트 승인**(`guests/`)에서 승인해야 들어옴.
+- 게스트는 모든 메뉴를 쓰지만 현장 설정·게스트 승인은 못 씀 (`/__whoami` 로 역할 확인).
+- Vercel 환경변수: `KAKAO_REST_KEY`(카카오 REST API 키, 필수), `KAKAO_CLIENT_SECRET`(쓰는 경우), `GUEST_GATE_TOKEN`(Supabase `private.guest_gate.token` 과 같은 값).
+  `KAKAO_REST_KEY` 가 없으면 카카오 버튼은 숨겨지고 예전처럼 비밀번호만 씀.
+- 카카오 개발자 콘솔 Redirect URI: `https://shinbo-on.vercel.app/__kakao/cb`
+- 명단: Supabase `site_guests` (직접 접근 불가, `guest_*` 함수로만).

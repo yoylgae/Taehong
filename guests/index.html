@@ -1,0 +1,52 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게스트 승인</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+.list{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1px solid #e6e8ee;border-radius:12px;padding:12px 14px}
+.nm{font-weight:700;font-size:15px}.meta{font-size:12.5px;color:#6b7280;margin-top:2px}
+.st{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.st.pending{background:#fff4d6;color:#8a5a00}.st.approved{background:#dcfce7;color:#166534}.st.blocked{background:#fee2e2;color:#991b1b}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.memo{width:100%;margin-top:6px;height:34px;border:1px solid #dde1e8;border-radius:8px;padding:0 10px;font:inherit;font-size:13px}
+.empty{padding:28px;text-align:center;color:#6b7280;background:#fff;border:1px dashed #dde1e8;border-radius:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}.acts{justify-content:flex-start}}
+</style></head><body><main>
+<div class="head"><div><h1>게스트 승인</h1><p class="sub">카카오로 로그인한 사람이 여기에 <b>승인 대기</b>로 나타납니다. 승인한 사람만 S-on에 들어올 수 있고, 현장 설정·게스트 관리는 쓸 수 없습니다. 메모에 이름·소속을 적어 두세요.</p></div>
+<div><button class="btn sm" id="reload">새로 고침</button></div></div>
+<div class="list" id="list"><div class="empty">불러오는 중…</div></div>
+</main>
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ST = { pending: "승인 대기", approved: "승인됨", blocked: "차단" };
+const day = t => t ? new Date(t).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "-";
+async function load() {
+  const box = $("#list");
+  try {
+    const r = await fetch("/__guests", { cache: "no-store" });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+    const L = await r.json();
+    if (!L.length) { box.innerHTML = `<div class="empty">아직 로그인 요청이 없습니다. 게스트에게 S-on 주소를 알려 주고 "카카오로 들어가기"를 누르게 하세요.</div>`; return; }
+    box.innerHTML = L.map(g => `<div class="row" data-id="${esc(g.id)}">
+      <div><div class="nm">${esc(g.nickname || "(이름 없음)")}<span class="st ${esc(g.status)}">${ST[g.status] || esc(g.status)}</span></div>
+      <div class="meta">카카오 · 요청 ${esc(day(g.created_at))} · 마지막 접속 ${esc(day(g.last_login))}</div>
+      <input class="memo" placeholder="메모 (예: 협력사 OO전기 홍길동)" value="${esc(g.memo || "")}" aria-label="메모"></div>
+      <div class="acts">${g.status !== "approved" ? `<button class="btn sm primary" data-s="approved">승인</button>` : ""}${g.status !== "blocked" ? `<button class="btn sm" data-s="blocked">차단</button>` : ""}<button class="btn sm" data-s="delete">삭제</button></div></div>`).join("");
+  } catch (e) { box.innerHTML = `<div class="empty">명단을 불러오지 못했습니다: ${esc(e.message || e)}</div>`; }
+}
+async function set(id, status, memo) {
+  const r = await fetch("/__guests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status, memo }) });
+  if (!r.ok) alert("저장하지 못했습니다");
+}
+$("#list").addEventListener("click", async e => {
+  const b = e.target.closest("[data-s]"); if (!b) return;
+  const row = b.closest(".row"), s = b.dataset.s;
+  if (s === "delete" && !confirm("이 요청을 삭제할까요? 같은 사람이 다시 로그인하면 승인 대기로 다시 나타납니다.")) return;
+  b.disabled = true; await set(row.dataset.id, s, row.querySelector(".memo").value); load();
+});
+$("#list").addEventListener("change", e => { const m = e.target.closest(".memo"); if (m) set(m.closest(".row").dataset.id, "", m.value); });
+$("#reload").onclick = load;
+load();
+</script></body></html>

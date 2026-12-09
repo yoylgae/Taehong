@@ -10,6 +10,9 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // 접속 비밀번호로 열리는 테이블용 (일정 등)
 let sbt = sb;
 try { const r = await fetch("/__dbtoken", { cache: "no-store" }); const t = r.ok ? (await r.json()).t : ""; if (t) sbt = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { headers: { "x-pms-token": t } }, auth: { persistSession: false, storageKey: "pms-t" } }); } catch {}
+// 누가 들어왔는지: admin(접속 비밀번호) | guest(카카오 승인 게스트)
+let ROLE = "admin";
+try { const r = await fetch("/__whoami", { cache: "no-store" }); if (r.ok) ROLE = (await r.json()).role || "admin"; } catch {}
 const $ = (s, r = document) => r.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const toast = msg => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 2500); };
@@ -38,6 +41,9 @@ const MENUS = [
     { id: "pdf", name: "PDF 편집·변환", icon: "file", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
     { id: "cad", name: "S-n CAD (웹 캐드)", icon: "edit", url: "cad/", sub: ["DWG·DXF 열기 · AI 도면 도우미"] },
   ] },
+  ...(ROLE === "admin" ? [{ name: "관리", items: [
+    { id: "guests", name: "게스트 승인", icon: "userplus", url: "guests/", sub: ["카카오 로그인 요청 승인·차단"] },
+  ] }] : []),
   { name: "바로가기", items: [
     { id: "ansim", name: "안심 (SK 안전관리)", icon: "shield", url: "https://www.ansimpeople.com/", newWindow: true },
     { id: "erp", name: "신보 ERP", icon: "building", url: "https://nw.shinbonet.com:18800/erp/login/login.do", newWindow: true },
@@ -138,11 +144,13 @@ async function loadSite() {
 }
 const openSettings = e => {
   e?.preventDefault();
+  if (ROLE !== "admin") { toast("현장 설정은 관리자만 바꿀 수 있습니다."); return; }
   const f = $("#f-settings");
   for (const k of ["site_name", "site_code", "user_name", "start_date", "end_date"]) f[k].value = site[k] || "";
   $("#dlg-settings").showModal();
 };
 $("#btn-settings").onclick = openSettings;
+if (ROLE !== "admin") $("#btn-settings").hidden = true;
 document.addEventListener("click", e => { if (e.target.closest(".set-link")) openSettings(e); });
 $("#dlg-settings").addEventListener("close", async () => {
   const d = $("#dlg-settings"), rv = d.returnValue; d.returnValue = "";   // Esc·뒤로가기는 returnValue 를 안 바꿈
