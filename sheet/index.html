@@ -182,7 +182,7 @@ button.pri,.aiBtns .pri{background:#16a34a!important;border-color:#16a34a!import
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const HF_URL='https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js';
 const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';
-const MAXR=100000,MAXC=256,DEF_W=88,DEF_H=24;
+const MAXR=100000,MAXC=256,DEF_W=72,DEF_H=22;
 function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('라이브러리를 불러오지 못했습니다 (인터넷 연결 확인)'));document.head.appendChild(s)})}
 let _xlsx=null;async function needXLSX(){if(window.XLSX)return window.XLSX;if(!_xlsx)_xlsx=loadScript(XLSX_URL);await _xlsx;return window.XLSX}
 
@@ -207,7 +207,7 @@ function parseRef(s,sh){s=String(s||'').trim();let sheet=null;const bang=s.lastI
 let hf=null,wb=null,HFclass=null;
 const HF_CFG={licenseKey:'gpl-v3',dateFormats:['YYYY-MM-DD','YYYY/MM/DD','YYYY.MM.DD','MM/DD/YYYY'],timeFormats:['hh:mm','hh:mm:ss'],currencySymbol:['₩','$','원'],
   maxRows:MAXR,maxColumns:MAXC,useArrayArithmetic:true,undoLimit:0,smartRounding:true,precisionRounding:10,nullDate:{year:1899,month:12,day:30},leapYear1900:true,useColumnIndex:false};
-function blankSheet(name){return {name,st:{},cw:{},rh:{},merges:[],freeze:{r:0,c:0},filter:null,charts:[],hidden:{}}}
+function blankSheet(name){return {name,st:{},cw:{},rh:{},merges:[],freeze:{r:0,c:0},filter:null,charts:[],hidden:{},dh:null,dw:null,df:null,dfs:null,print:null,page:null,ctrls:[],imgs:[]}}
 const curSh=()=>wb.sheets[wb.cur];
 const sid=sh=>hf.getSheetId(sh.name);
 // model = {sheets:[{...시트, data:2차원 원본}], cur}
@@ -322,8 +322,13 @@ let refBoxes=[];            // 수식 편집 중 참조 색 상자
 let fillPreview=null;
 const REFCOL=['#2563eb','#dc2626','#7c3aed','#059669','#d97706','#db2777'];
 
-function cw(sh,c){const w=sh.cw[c];return (w==null?DEF_W:w)}
-function rh(sh,r){if(sh.hidden[r])return 0;const h=sh.rh[r];return (h==null?DEF_H:h)}
+function cw(sh,c){const w=sh.cw[c];return (w==null?(sh.dw||DEF_W):w)}
+function rh0(sh,r){const h=sh.rh[r];return h==null?(sh.dh||DEF_H):h}
+function rh(sh,r){if(sh.hidden[r])return 0;const h=sh.rh[r];return (h==null?(sh.dh||DEF_H):h)}
+// 병합 칸의 테두리는 엑셀처럼 바깥 가장자리만: 가장자리 칸의 테두리를 모아 씀
+function mergeBorder(sh,m){const o={};const g=(r,c,k)=>{const s=sh.st[key(r,c)];return s&&s.bd&&s.bd[k]};
+  for(let c=m.c0;c<=m.c1;c++){const t=g(m.r0,c,'t');if(t)o.t=Math.max(o.t||0,t);const b=g(m.r1,c,'b');if(b)o.b=Math.max(o.b||0,b)}
+  for(let r=m.r0;r<=m.r1;r++){const l=g(r,m.c0,'l');if(l)o.l=Math.max(o.l||0,l);const rr=g(r,m.c1,'r');if(rr)o.r=Math.max(o.r||0,rr)}return o}
 function relayout(){const sh=curSh();let x=0;for(let c=0;c<MAXC;c++){colL[c]=x;x+=cw(sh,c)}colL[MAXC]=x;let y=0;for(let r=0;r<MAXR;r++){rowT[r]=y;y+=rh(sh,r)}rowT[MAXR]=y;layoutDirty=false;
   const sp=$('#gridSpace');const u=usedRange(sh);const needR=Math.min(MAXR,Math.max(u.r1+60,200)),needC=Math.min(MAXC,Math.max(u.c1+15,40));
   sp.style.width=(HW+colL[needC]*zoom+40)+'px';sp.style.height=(HH+rowT[needR]*zoom+40)+'px'}
@@ -342,7 +347,9 @@ function hit(px,py){const s=scrollPos();const fx=HW+colL[fc()]*zoom,fy=HH+rowT[f
   return {r:clamp(bsearch(rowT,Math.max(0,ly),MAXR),0,MAXR-1),c:clamp(bsearch(colL,Math.max(0,lx),MAXC),0,MAXC-1),inColHead:py<HH,inRowHead:px<HW}}
 function resize(){const w=wrapEl();DPR=window.devicePixelRatio||1;W=w.clientWidth;H=w.clientHeight;cv.width=W*DPR;cv.height=H*DPR;cv.style.width=W+'px';cv.style.height=H+'px';cv.style.marginBottom=(-H)+'px';draw()}
 let drawQ=false;function draw(){if(drawQ)return;drawQ=true;requestAnimationFrame(()=>{drawQ=false;render()})}
-function cssFont(st){const fs=(st&&st.fs||11)*1.333*zoom;return (st&&st.i?'italic ':'')+(st&&st.b?'bold ':'')+fs.toFixed(1)+'px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif'}
+const FONT_ALIAS={'맑은 고딕':'Malgun Gothic','굴림':'Gulim','굴림체':'GulimChe','돋움':'Dotum','돋움체':'DotumChe','바탕':'Batang','바탕체':'BatangChe','궁서':'Gungsuh'};
+function fontFamily(fn){fn=fn||(wb&&curSh().df)||'';const a=FONT_ALIAS[fn];return (fn?'"'+fn.replace(/"/g,'')+'",':'')+(a?'"'+a+'",':'')+'"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif'}
+function cssFont(st){const fs=(st&&st.fs||(wb&&curSh().dfs)||11)*1.333*zoom;return (st&&st.i?'italic ':'')+(st&&st.b?'bold ':'')+fs.toFixed(1)+'px '+fontFamily(st&&st.fn)}
 function visRange(){const s=scrollPos();const r0=bsearch(rowT,s.y+rowT[fr()],MAXR),c0=bsearch(colL,s.x+colL[fc()],MAXC);
   const r1=bsearch(rowT,s.y+rowT[fr()]+(H-HH)/zoom,MAXR),c1=bsearch(colL,s.x+colL[fc()]+(W-HW)/zoom,MAXC);return {r0,c0,r1:Math.min(r1+1,MAXR-1),c1:Math.min(c1+1,MAXC-1)}}
 function render(){if(!wb)return;const sh=curSh();if(layoutDirty)relayout();if(mergeDirty)rebuildMerges();
@@ -378,7 +385,7 @@ function drawCells(sh,r0,r1,c0,c1){
       let tw=cx.measureText(d.t).width;let clipW=rc.w;
       if(d.num&&tw>rc.w-pad){cx.textAlign='center';cx.fillText('#'.repeat(Math.max(1,Math.floor(rc.w/(7*zoom)))),rc.x+rc.w/2,vAlign(rc,st));continue}
       // 왼쪽 정렬 글자는 빈 옆칸으로 넘쳐 보이게
-      let ext=0;if(ha==='left'&&!m&&tw>rc.w-pad){let k=cc+1;while(k<MAXC&&ext+rc.w<tw+pad*2&&isEmptyCell(sh,rr,k)&&!mergeAt.has(key(rr,k))&&k<cc+20){ext+=cw(sh,k)*zoom;k++}}
+      let ext=0;if(ha==='left'&&!m&&tw>rc.w-pad){let k=cc+1;while(k<MAXC&&ext+rc.w<tw+pad*2&&isEmptyCell(sh,rr,k)&&!mergeAt.has(key(rr,k))&&k<cc+256){ext+=cw(sh,k)*zoom;k++}}
       cx.save();cx.beginPath();cx.rect(rc.x+1,rc.y+1,rc.w+ext-2,rc.h-2);cx.clip();
       const tx=ha==='right'?rc.x+rc.w-pad:ha==='center'?rc.x+rc.w/2:rc.x+pad+(st.ind||0)*8*zoom;cx.textAlign=ha==='right'?'right':ha==='center'?'center':'left';
       const ty=vAlign(rc,st);cx.fillText(d.t,tx,ty);
@@ -391,9 +398,20 @@ function drawCells(sh,r0,r1,c0,c1){
       cx.fillStyle=on?'#2563eb':'#4b5563';cx.beginPath();const mx=x+7*zoom,my=y+rhh/2;cx.moveTo(mx-4*zoom,my-2*zoom);cx.lineTo(mx+4*zoom,my-2*zoom);cx.lineTo(mx,my+3*zoom);cx.fill()}}
   // 테두리
   cx.strokeStyle='#111827';
-  for(let r=r0;r<=r1;r++){if(!rh(sh,r))continue;for(let c=c0;c<=c1;c++){const st=sh.st[key(r,c)];if(!st||!st.bd)continue;const b=st.bd;const x=cellX(c),y=cellY(r),w=cw(sh,c)*zoom,h=rh(sh,r)*zoom;
+  for(let r=r0;r<=r1;r++){if(!rh(sh,r))continue;for(let c=c0;c<=c1;c++){const st=sh.st[key(r,c)];if(!st||!st.bd)continue;let b=st.bd;const mm=mergeAt.get(key(r,c));if(mm){b={t:r===mm.r0&&b.t,b:r===mm.r1&&b.b,l:c===mm.c0&&b.l,r:c===mm.c1&&b.r}}const x=cellX(c),y=cellY(r),w=cw(sh,c)*zoom,h=rh(sh,r)*zoom;
     for(const [side,x1,y1,x2,y2] of [['t',x,y,x+w,y],['b',x,y+h,x+w,y+h],['l',x,y,x,y+h],['r',x+w,y,x+w,y+h]]){const v=b[side];if(!v)continue;cx.lineWidth=v===2?2:1;cx.beginPath();const o=v===2?0:.5;cx.moveTo(Math.round(x1)+o,Math.round(y1)+o);cx.lineTo(Math.round(x2)+o,Math.round(y2)+o);cx.stroke()}}}
-  drawSelection(sh)}
+  drawObjects(sh);drawSelection(sh)}
+// 엑셀의 그림·확인란(양식 컨트롤): 칸 위치 기준으로 그림
+const imgCache=new Map();
+function objRect(o){const x0=cellX(o.c0)+o.dx*zoom,y0=cellY(o.r0)+o.dy*zoom;let x1,y1;if(o.c1!=null&&o.r1!=null){x1=cellX(o.c1)+o.dx1*zoom;y1=cellY(o.r1)+o.dy1*zoom}else{x1=x0+(o.w||100)*zoom;y1=y0+(o.h||60)*zoom}return {x:x0,y:y0,w:Math.max(1,x1-x0),h:Math.max(1,y1-y0)}}
+function drawObjects(sh){const fx=fr(),fy=fc();
+  for(const o of sh.imgs||[]){let im=imgCache.get(o.src);if(!im){im=new Image();im.onload=()=>draw();im.src=o.src;imgCache.set(o.src,im)}if(!im.complete||!im.naturalWidth)continue;const r=objRect(o);if(r.x>W||r.y>H||r.x+r.w<HW||r.y+r.h<HH)continue;cx.drawImage(im,r.x,r.y,r.w,r.h)}
+  for(const o of sh.ctrls||[]){const r=objRect(o);if(r.x>W||r.y>H||r.x+r.w<HW||r.y+r.h<HH)continue;const s=Math.min(13*zoom,r.h-2);const bx=r.x+2*zoom,by=r.y+(r.h-s)/2;
+    cx.save();cx.beginPath();cx.rect(r.x,r.y,r.w,r.h);cx.clip();cx.fillStyle='#fff';cx.strokeStyle='#4b5563';cx.lineWidth=1;
+    if(o.type==='radio'){cx.beginPath();cx.arc(bx+s/2,by+s/2,s/2-.5,0,7);cx.fill();cx.stroke();if(o.checked){cx.fillStyle='#111827';cx.beginPath();cx.arc(bx+s/2,by+s/2,s/4,0,7);cx.fill()}}
+    else{cx.fillRect(bx,by,s,s);cx.strokeRect(Math.round(bx)+.5,Math.round(by)+.5,Math.round(s)-1,Math.round(s)-1);if(o.checked){cx.strokeStyle='#111827';cx.lineWidth=1.6*zoom;cx.beginPath();cx.moveTo(bx+s*.2,by+s*.52);cx.lineTo(bx+s*.42,by+s*.75);cx.lineTo(bx+s*.82,by+s*.25);cx.stroke()}}
+    cx.fillStyle='#111827';cx.font=((o.fs||9)*1.333*zoom).toFixed(1)+'px '+fontFamily();cx.textAlign='left';cx.textBaseline='middle';cx.fillText(o.text,bx+s+4*zoom,r.y+r.h/2);cx.restore()}}
+function ctrlAt(p){const sh=curSh();for(const o of sh.ctrls||[]){const r=objRect(o);if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)return o}return null}
 function vAlign(rc,st){const va=st.va||'bottom';const fs=(st.fs||11)*1.333*zoom;return va==='top'?rc.y+fs*0.65+2:va==='middle'?rc.y+rc.h/2:rc.y+rc.h-fs*0.55-2}
 function wrapLines(t,maxW){const out=[];for(const para of String(t).split('\n')){let line='';for(const ch of para.split(/(?<=\s)|(?=[ㄱ-힣])/)){const tst=line+ch;if(cx.measureText(tst).width>maxW&&line){out.push(line);line=ch.trimStart()}else line=tst}
   while(cx.measureText(line).width>maxW&&line.length>1){let k=line.length-1;while(k>1&&cx.measureText(line.slice(0,k)).width>maxW)k--;out.push(line.slice(0,k));line=line.slice(k)}out.push(line)}return out}
@@ -644,7 +662,7 @@ function headerEdge(p){const sh=curSh();if(p.y<HH&&p.x>HW){const h=hit(p.x+4,p.y
 function onFillHandle(p){const s=selRect(sel);return Math.abs(p.x-s.x2)<=5&&Math.abs(p.y-s.y2)<=5}
 function filterBtnAt(p){const sh=curSh();const f=sh.filter;if(!f)return -1;const h=hit(p.x,p.y);if(h.r!==f.r0||h.c<f.c0||h.c>f.c1)return -1;const x=cellX(h.c)+cw(sh,h.c)*zoom;return p.x>=x-18*zoom&&p.x<=x?h.c:-1}
 function hoverCursor(e){if(drag)return;const p=pos(e);const he=headerEdge(p);cv.style.cursor=he?(he.kind==='col'?'col-resize':'row-resize'):(!editing&&onFillHandle(p))?'crosshair':p.y<HH&&p.x>HW?'s-resize':p.x<HW&&p.y>HH?'e-resize':'cell'}
-function onDown(e){if(e.button===2){const p=pos(e);const h=hit(p.x,p.y);const g=norm(sel);if(!(h.r>=g.r0&&h.r<=g.r1&&h.c>=g.c0&&h.c<=g.c1)&&!h.inColHead&&!h.inRowHead)setSel(h.r,h.c);return}
+function onDown(e){if(e.button===0&&!e.shiftKey){const ct=ctrlAt(pos(e));if(ct&&!editing){pushUndo();ct.checked=ct.type==='radio'?true:!ct.checked;afterChange();return}}if(e.button===2){const p=pos(e);const h=hit(p.x,p.y);const g=norm(sel);if(!(h.r>=g.r0&&h.r<=g.r1&&h.c>=g.c0&&h.c<=g.c1)&&!h.inColHead&&!h.inRowHead)setSel(h.r,h.c);return}
   if(e.button!==0)return;const p=pos(e);hideMenus();const sh=curSh();
   if(editing&&canPoint()&&!(p.y<HH||p.x<HW)){e.preventDefault();const h=hit(p.x,p.y);insertRef({r0:h.r,c0:h.c,r1:h.r,c1:h.c},curSh().name);drag={kind:'point',anchor:h};return}
   if(editing)commitEdit();
@@ -892,7 +910,7 @@ async function openFile(f){const ext=(f.name.split('.').pop()||'').toLowerCase()
   try{if(ext==='json'){const m=JSON.parse(await f.text());if(!m.sheets)throw new Error('S-n 시트 파일이 아닙니다');pushUndo();buildWorkbook(m)}
     else if(ext==='csv'||ext==='tsv'||ext==='txt'){let t=await readText(f);const delim=ext==='tsv'||(t.split('\n')[0].split('\t').length>t.split('\n')[0].split(',').length)?'\t':',';const rows=parseCSV(t,delim);pushUndo();
       const data=rows.map(r=>r.map(v=>{const st={};const p=parseInput(v,st);return p}));buildWorkbook({cur:0,sheets:[{...blankSheet(base.slice(0,30)||'Sheet1'),data}]})}
-    else if(['xlsx','xlsm','xls','xlsb','ods'].includes(ext)){const X=await needXLSX();const buf=await f.arrayBuffer();const book=X.read(buf,{type:'array',cellStyles:true,cellFormula:true,cellNF:true,cellDates:false,sheetStubs:false});pushUndo();buildWorkbook(fromXlsx(book,X,ext==='xlsx'||ext==='xlsm'?xlsxExtras(X,buf):null));
+    else if(['xlsx','xlsm','xls','xlsb','ods'].includes(ext)){const X=await needXLSX();const buf=await f.arrayBuffer();const book=X.read(buf,{type:'array',cellStyles:true,cellFormula:true,cellNF:true,cellDates:false,sheetStubs:false});pushUndo();buildWorkbook(fromXlsx(book,X,ext==='xlsx'||ext==='xlsm'?xlsxExtras(X,buf):ext==='xls'?xlsExtras(X,buf):null));shrinkImgs();
       if(ext==='xlsm')toast('매크로(VBA)는 실행하지 않습니다. 데이터와 수식만 열었습니다.',6000)}
     else throw new Error('xlsx, xls, csv, json 파일을 열 수 있습니다');
     undoS=undoS.slice(-1);setName(base);sel={r:0,c:0,r0:0,c0:0,r1:0,c1:0};dirty=false;wrapEl().scrollTop=0;wrapEl().scrollLeft=0;afterChange(true);
@@ -913,44 +931,79 @@ function xColor(tag){if(!tag)return null;const rgb=xAttr(tag,'rgb'),th=xAttr(tag
 function parseStyles(xml){if(!xml)return null;const sec=n=>{const m=new RegExp('<'+n+'\\b[^>]*>([\\s\\S]*?)</'+n+'>').exec(xml);return m?m[1]:''};
   const items=(body,tag)=>{const out=[];const re=new RegExp('<'+tag+'\\b([^>]*?)(?:/>|>([\\s\\S]*?)</'+tag+'>)','g');let m;while((m=re.exec(body)))out.push({a:m[1],b:m[2]||''});return out};
   const nfs={};for(const x of items(sec('numFmts'),'numFmt'))nfs[xAttr(x.a,'numFmtId')]=xAttr(x.a,'formatCode').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-  const fonts=items(sec('fonts'),'font').map(({b})=>{const o={};if(/<b(\s|\/|>)/.test(b)&&!/<b\s+val="(0|false)"/.test(b))o.b=true;if(/<i(\s|\/|>)/.test(b)&&!/<i\s+val="(0|false)"/.test(b))o.i=true;if(/<u(\s|\/|>)/.test(b)&&!/<u\s+val="none"/.test(b))o.u=true;if(/<strike(\s|\/|>)/.test(b)&&!/<strike\s+val="(0|false)"/.test(b))o.s=true;const sz=/<sz\s+val="([\d.]+)"/.exec(b);if(sz&&+sz[1]!==11)o.fs=+sz[1];const c=/<color\b[^>]*\/?>/.exec(b);const fc=c&&xColor(c[0]);if(fc&&fc!=='#000000')o.fc=fc;return o});
+  const fonts=items(sec('fonts'),'font').map(({b})=>{const o={};const nm=/<name\s+val="([^"]*)"/.exec(b);if(nm)o.fn=nm[1];if(/<b(\s|\/|>)/.test(b)&&!/<b\s+val="(0|false)"/.test(b))o.b=true;if(/<i(\s|\/|>)/.test(b)&&!/<i\s+val="(0|false)"/.test(b))o.i=true;if(/<u(\s|\/|>)/.test(b)&&!/<u\s+val="none"/.test(b))o.u=true;if(/<strike(\s|\/|>)/.test(b)&&!/<strike\s+val="(0|false)"/.test(b))o.s=true;const sz=/<sz\s+val="([\d.]+)"/.exec(b);if(sz&&+sz[1]!==11)o.fs=+sz[1];const c=/<color\b[^>]*\/?>/.exec(b);const fc=c&&xColor(c[0]);if(fc&&fc!=='#000000')o.fc=fc;return o});
   const fills=items(sec('fills'),'fill').map(({b})=>{const p=/<patternFill\b([^>]*)>?/.exec(b);if(!p||/patternType="(none|gray125)"/.test(p[1])||!/patternType=/.test(p[1]))return null;const fg=/<fgColor\b[^>]*\/?>/.exec(b),bg=/<bgColor\b[^>]*\/?>/.exec(b);return xColor(fg&&fg[0])||xColor(bg&&bg[0])});
   const borders=items(sec('borders'),'border').map(({b})=>{const o={};for(const [k,n] of [['t','top'],['b','bottom'],['l','left'],['r','right']]){const m=new RegExp('<'+n+'\\b([^>]*)').exec(b);const s=m&&xAttr(m[1],'style');if(s&&s!=='none')o[k]=/medium|thick|double/.test(s)?2:1}return Object.keys(o).length?o:null});
   const xfs=items(sec('cellXfs'),'xf').map(({a,b})=>{const o={...(fonts[+xAttr(a,'fontId')]||{})};const bg=fills[+xAttr(a,'fillId')];if(bg&&bg!=='#ffffff')o.bg=bg;const bd=borders[+xAttr(a,'borderId')];if(bd)o.bd=bd;
     const id=xAttr(a,'numFmtId');const nf=nfs[id]||BUILTIN_NF[id];if(nf&&nf!=='General')o.nf=nf;const al=/<alignment\b([^>]*)/.exec(b);if(al){const h=xAttr(al[1],'horizontal'),v=xAttr(al[1],'vertical');if(h&&h!=='general')o.ha={centerContinuous:'center',fill:'left',justify:'left',distributed:'center'}[h]||h;if(v==='center')o.va='middle';else if(v==='top')o.va='top';if(xAttr(al[1],'wrapText')==='1'||xAttr(al[1],'wrapText')==='true')o.wrap=true}
     return Object.keys(o).length?o:null});
-  return xfs}
+  const f0=fonts[0]||{};const def={fn:f0.fn||'',fs:f0.fs||11};for(const x of xfs)if(x){if(x.fn===def.fn)delete x.fn;if(x.fs===undefined&&def.fs!==11)x.fs=def.fs}
+  xfs.def=def;return xfs}
 // 시트 이름 → { st: {"r,c": 서식}, freeze }
+const MDW11={'맑은 고딕':8,'malgun gothic':8,'돋움':9,'dotum':9,'굴림':8,'gulim':8,'바탕':8,'batang':8,'궁서':8,'gungsuh':8,'calibri':7,'times new roman':7,'arial':8,'tahoma':8,'verdana':8};
+const mdwOf=(fn,fs)=>Math.max(4,Math.round((MDW11[(fn||'').toLowerCase()]||8)*(fs||11)/11));
+const colPx=(w,m)=>Math.trunc(w*m+Math.trunc(128/m)/256*m);
+// 큰 사진은 화면·자동 저장에 맞게 줄여서(긴 변 1600px JPEG) 문서에 넣음
+function shrinkImgs(){for(const sh of wb.sheets)for(const o of sh.imgs||[]){if(!/^blob:/.test(o.src))continue;const url=o.src;const im=new Image();im.onload=()=>{try{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*k));cv.height=Math.max(1,Math.round(im.naturalHeight*k));const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);o.src=cv.toDataURL('image/jpeg',0.85);URL.revokeObjectURL(url);draw()}catch(e){console.warn('사진 줄이기 실패',e)}};im.src=url}}
 function xlsxExtras(X,buf){try{const z=X.CFB.read(new Uint8Array(buf),{type:'array'});const xfs=parseStyles(zipText(z,'xl/styles.xml'));
     const wbx=zipText(z,'xl/workbook.xml'),rels=zipText(z,'xl/_rels/workbook.xml.rels');const rel={};let m;const rr=/<Relationship\b([^>]*)\/?>/g;while((m=rr.exec(rels)))rel[xAttr(m[1],'Id')]=xAttr(m[1],'Target');
     const out={};const sr=/<sheet\b([^>]*)\/?>/g;while((m=sr.exec(wbx))){const name=xAttr(m[1],'name').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");const t=rel[xAttr(m[1],'r:id')];if(!t)continue;
       const xml=zipText(z,'xl/'+t.replace(/^\/?xl\//,'').replace(/^\//,''));if(!xml)continue;const st={};
       if(xfs){const cr=/<c\b([^>]*?)\/?>/g;let c;while((c=cr.exec(xml))){const s=xAttr(c[1],'s');if(!s||s==='0')continue;const ref=xAttr(c[1],'r');const sty=xfs[+s];if(!ref||!sty)continue;const p=/^([A-Z]+)(\d+)$/.exec(ref);if(!p)continue;const r=+p[2]-1,cc=colNum(p[1]);if(r<MAXR&&cc<MAXC)st[key(r,cc)]={...sty,...(sty.bd?{bd:{...sty.bd}}:{})}}}
+      const rows={};const rre=/<row\b([^>]*)>/g;let rw;while((rw=rre.exec(xml))){const rn=+xAttr(rw[1],'r');const ht=xAttr(rw[1],'ht');if(rn&&ht!=null&&rn<=MAXR)rows[rn-1]=Math.round(+ht*4/3)}
+      const fp=/<sheetFormatPr\b([^>]*)/.exec(xml);const dh=fp&&xAttr(fp[1],'defaultRowHeight');const dcw=fp&&xAttr(fp[1],'defaultColWidth');
       const pane=/<pane\b([^>]*)/.exec(xml);let freeze=null;if(pane&&/state="frozen/.test(pane[1]))freeze={r:Math.round(+(xAttr(pane[1],'ySplit')||0)),c:Math.round(+(xAttr(pane[1],'xSplit')||0))};
-      out[name]={st,freeze}}
+      const def=xfs&&xfs.def||{fn:'',fs:11};const mdw=mdwOf(def.fn,def.fs);
+      const cols={};const cre=/<col\b([^>]*)\/?>/g;let cm;while((cm=cre.exec(xml))){const a0=+xAttr(cm[1],'min'),a1=Math.min(+xAttr(cm[1],'max'),MAXC);const wd=xAttr(cm[1],'width');const hid=/hidden="(1|true)"/.test(cm[1]);for(let i=a0;i<=a1;i++){if(hid)cols[i-1]=0;else if(wd!=null)cols[i-1]=colPx(+wd,mdw)}}
+      const base=t.split('/').pop();const srel={};const srx=zipText(z,'xl/worksheets/_rels/'+base+'.rels');let q;const qr=/<Relationship\b([^>]*)\/?>/g;while((q=qr.exec(srx)))srel[xAttr(q[1],'Id')]=xAttr(q[1],'Target');
+      const resolve=tg=>tg?tg.replace(/^\.\.\//,'').replace(/^\/?xl\//,''):'';
+      const ctrls=[];const lg=/<legacyDrawing\b[^>]*r:id="([^"]+)"/.exec(xml);const vml=lg?zipText(z,'xl/'+resolve(srel[lg[1]])):'';
+      if(vml){const shp=/<v:shape\b[\s\S]*?<\/v:shape>/g;let s;while((s=shp.exec(vml))){const S=s[0];const ot=/ObjectType="(\w+)"/.exec(S);if(!ot||!/Checkbox|Radio/.test(ot[1]))continue;const an=/<x:Anchor>\s*([\d,\s]+)<\/x:Anchor>/.exec(S);if(!an)continue;const A=an[1].split(',').map(v=>+v.trim());
+        const tb=/<div\b[^>]*>([\s\S]*?)<\/div>/.exec(S);const text=tb?tb[1].replace(/<br\s*\/?>/g,' ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim():'';
+        const sz=/<font\b[^>]*size="(\d+)"/.exec(S);ctrls.push({type:ot[1]==='Radio'?'radio':'check',c0:A[0],dx:A[1],r0:A[2],dy:A[3],c1:A[4],dx1:A[5],r1:A[6],dy1:A[7],text,checked:/<x:Checked>\s*1/.test(S),fs:sz?+sz[1]/20:9})}}
+      const imgs=[];const dr=/<drawing\b[^>]*r:id="([^"]+)"/.exec(xml);const dpath=dr?resolve(srel[dr[1]]):'';const dxml=dpath?zipText(z,'xl/'+dpath):'';
+      if(dxml){const drel={};const dnm=dpath.split('/').pop();const drx=zipText(z,'xl/drawings/_rels/'+dnm+'.rels');let w;const wr=/<Relationship\b([^>]*)\/?>/g;while((w=wr.exec(drx)))drel[xAttr(w[1],'Id')]=xAttr(w[1],'Target');
+        const anc=/<xdr:(twoCellAnchor|oneCellAnchor)\b[\s\S]*?<\/xdr:\1>/g;let a;let total=0;while((a=anc.exec(dxml))){const X0=a[0];if(!/<xdr:pic\b/.test(X0))continue;const emb=/r:embed="([^"]+)"/.exec(X0);if(!emb)continue;const tgt=resolve(drel[emb[1]]);const f=zipFile(z,'xl/'+tgt);if(!f||!f.content||f.content.length>30000000)continue;total+=f.content.length;if(total>120000000)break;
+          const num=(tag,part)=>{const m2=new RegExp('<xdr:'+tag+'>[\\s\\S]*?<xdr:'+part+'>(\\d+)</xdr:'+part+'>').exec(X0);return m2?+m2[1]:0};
+          const ext=/<xdr:ext\b[^>]*cx="(\d+)"[^>]*cy="(\d+)"/.exec(X0);const mime=/\.png$/i.test(tgt)?'image/png':/\.gif$/i.test(tgt)?'image/gif':/\.(jpe?g)$/i.test(tgt)?'image/jpeg':/\.bmp$/i.test(tgt)?'image/bmp':null;if(!mime)continue;
+          const u=f.content instanceof Uint8Array?f.content:Uint8Array.from(f.content);let src;if(u.length>300000)src=URL.createObjectURL(new Blob([u],{type:mime}));else{let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));src='data:'+mime+';base64,'+btoa(bin)}
+          imgs.push({src,c0:num('from','col'),dx:Math.round(num('from','colOff')/9525),r0:num('from','row'),dy:Math.round(num('from','rowOff')/9525),
+            c1:a[1]==='twoCellAnchor'?num('to','col'):null,dx1:Math.round(num('to','colOff')/9525),r1:a[1]==='twoCellAnchor'?num('to','row'):null,dy1:Math.round(num('to','rowOff')/9525),w:ext?Math.round(+ext[1]/9525):null,h:ext?Math.round(+ext[2]/9525):null})}}
+      const ps=/<pageSetup\b([^>]*)/.exec(xml),pm=/<pageMargins\b([^>]*)/.exec(xml),fit=/<pageSetUpPr\b[^>]*fitToPage="(1|true)"/.test(xml);let page=null;
+      if(ps||pm){const A_=k=>ps?xAttr(ps[1],k):null,M_=k=>pm?+xAttr(pm[1],k):null;page={land:A_('orientation')==='landscape',scale:+(A_('scale')||100),fit,fw:A_('fitToWidth')==null?1:+A_('fitToWidth'),fh:A_('fitToHeight')==null?1:+A_('fitToHeight'),m:pm?{l:M_('left'),r:M_('right'),t:M_('top'),b:M_('bottom')}:null,hc:/<printOptions\b[^>]*horizontalCentered="(1|true)"/.test(xml)}}
+      out[name]={st,freeze,rows,ctrls,imgs,page,dh:dh?Math.round(+dh*4/3):null,cols,dw:dcw?colPx(+dcw,mdw):(def.fn&&mdw!==8?8*mdw+8:null),df:def.fn,dfs:def.fs}}
+    const dn=/<definedName\b([^>]*)>([^<]*)<\/definedName>/g;while((m=dn.exec(wbx))){if(xAttr(m[1],'name')!=='_xlnm.Print_Area')continue;const idx=+xAttr(m[1],'localSheetId');const sn=Object.keys(out)[idx];const ref=m[2].split(',')[0].replace(/^.*!/,'').replace(/\$/g,'');if(sn&&out[sn])out[sn].print=ref}
     return out}catch(e){console.warn('xlsx 서식 읽기 실패',e);return null}}
 // 저장한 xlsx 에 틀 고정 넣기
-function xlsxAddPanes(X,arr){const need=wb.sheets.some(s=>s.freeze&&(s.freeze.r||s.freeze.c));if(!need)return arr;try{const z=X.CFB.read(new Uint8Array(arr),{type:'array'});
+function xlsxAddPanes(X,arr){try{const z=X.CFB.read(new Uint8Array(arr),{type:'array'});const sx=zipText(z,'xl/styles.xml');const f0=/<font\b[^>]*>([\s\S]*?)<\/font>/.exec(sx);const nm=f0&&/<name\s+val="([^"]*)"/.exec(f0[1]),szm=f0&&/<sz\s+val="([\d.]+)"/.exec(f0[1]);const mdw=mdwOf(nm&&nm[1],szm&&+szm[1]);
+    wb.sheets.forEach((sh,i)=>{const f=zipFile(z,'xl/worksheets/sheet'+(i+1)+'.xml');if(!f)return;let xml=new TextDecoder().decode(f.content);const d=hf.getSheetDimensions(sid(sh));let maxC=Math.max(0,d.width-1);for(const k in sh.st){const c=unkey(k)[1];if(c>maxC)maxC=c}for(const c in sh.cw)if(+c>maxC)maxC=+c;
+      let cs='<cols>';for(let c=0;c<=Math.min(maxC,MAXC-1);c++){const w=cw(sh,c);cs+=w===0?`<col min="${c+1}" max="${c+1}" width="0" hidden="1" customWidth="1"/>`:`<col min="${c+1}" max="${c+1}" width="${(w/mdw).toFixed(4)}" customWidth="1"/>`}cs+='</cols>';
+      const P=sh.page;if(P){const ps=`<pageSetup paperSize="9"${P.land?' orientation="landscape"':' orientation="portrait"'}${P.fit?` fitToWidth="${P.fw}" fitToHeight="${P.fh}"`:` scale="${P.scale||100}"`}/>`;xml=xml.replace(/<pageSetup\b[^>]*\/>/,'');
+        if(/<pageMargins\b[^>]*\/>/.test(xml))xml=xml.replace(/(<pageMargins\b[^>]*\/>)/,(P.hc?'<printOptions horizontalCentered="1"/>':'')+'$1'+ps);
+        if(P.fit){if(/<sheetPr\b[^>]*\/>/.test(xml))xml=xml.replace(/<sheetPr\b([^>]*)\/>/,'<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');else if(/<sheetPr\b[^>]*>/.test(xml))xml=xml.replace(/(<sheetPr\b[^>]*>)/,'$1<pageSetUpPr fitToPage="1"/>');else xml=xml.replace(/(<worksheet\b[^>]*>)/,'$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>')}}
+      xml=xml.replace(/<c ([^>]*?)\s+t="(?:str|s|inlineStr)"([^>]*)>(?:<v>__SN_EMPTY_CELL__<\/v>|<is><t>__SN_EMPTY_CELL__<\/t><\/is>)<\/c>/g,'<c $1$2/>');
+      xml=/<cols>[\s\S]*?<\/cols>/.test(xml)?xml.replace(/<cols>[\s\S]*?<\/cols>/,cs):xml.replace(/(<sheetData)/,cs+'$1');const enc=new TextEncoder().encode(xml);f.content=enc;f.size=enc.length});
+    const need=wb.sheets.some(s=>s.freeze&&(s.freeze.r||s.freeze.c));
     wb.sheets.forEach((sh,i)=>{const fz=sh.freeze;if(!fz||!(fz.r||fz.c))return;const f=zipFile(z,'xl/worksheets/sheet'+(i+1)+'.xml');if(!f)return;let xml=new TextDecoder().decode(f.content);
       const ap=fz.r&&fz.c?'bottomRight':fz.r?'bottomLeft':'topRight';const pane=`<pane${fz.c?` xSplit="${fz.c}"`:''}${fz.r?` ySplit="${fz.r}"`:''} topLeftCell="${A1(fz.r,fz.c)}" activePane="${ap}" state="frozen"/><selection pane="${ap}"/>`;
       if(/<sheetView\b[^>]*\/>/.test(xml))xml=xml.replace(/<sheetView\b([^>]*)\/>/,(m,a)=>`<sheetView${a}>${pane}</sheetView>`);else if(/<sheetViews>/.test(xml))return;else xml=xml.replace(/(<dimension\b[^>]*\/>)/,`$1<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>`);
       const enc=new TextEncoder().encode(xml);f.content=enc;f.size=enc.length});
-    return X.CFB.write(z,{fileType:'zip',type:'array',compression:true})}catch(e){console.warn('틀 고정 저장 실패',e);return arr}}
+    return X.CFB.write(z,{fileType:'zip',type:'array',compression:true})}catch(e){console.warn('열 너비·틀 고정 저장 실패',e);return arr}}
 function fromXlsx(book,X,extra){const sheets=[];
   for(const name of book.SheetNames){const ws=book.Sheets[name];const sh=blankSheet(name.slice(0,31));const ref=ws['!ref'];const data=[];
     if(ref){const R=X.utils.decode_range(ref);const r1=Math.min(R.e.r,MAXR-1),c1=Math.min(R.e.c,MAXC-1);
       for(let r=R.s.r;r<=r1;r++){for(let c=R.s.c;c<=c1;c++){const cell=ws[X.utils.encode_cell({r,c})];if(!cell)continue;let v=null;
-        if(cell.f&&!cell.F)v='='+cell.f.replace(/_xlfn\.|_xlws\./g,'');else if(cell.F&&cell.f)v='='+cell.f.replace(/_xlfn\./g,'');else if(cell.t==='n')v=cell.v;else if(cell.t==='b')v=!!cell.v;else if(cell.t==='e')v=cell.w||'#N/A';else if(cell.t==='d')v=(cell.v-new Date(Date.UTC(1899,11,30)))/86400000;else if(cell.v!=null)v=String(cell.v);
+        if(cell.f&&!cell.F)v='='+cell.f.replace(/_xlfn\.|_xlws\./g,'');else if(cell.F&&cell.f)v='='+cell.f.replace(/_xlfn\./g,'');else if(cell.t==='n')v=cell.v;else if(cell.t==='b')v=!!cell.v;else if(cell.t==='e')v=cell.w||'#N/A';else if(cell.t==='d')v=(cell.v-new Date(Date.UTC(1899,11,30)))/86400000;else if(cell.v!=null){v=String(cell.v);if(cell.t==='s'&&/^(=|'|[\s\d.,:\/\-+%$₩()eE]*$|(TRUE|FALSE)$)/i.test(v)&&v.trim()!=='')v="'"+v}
         if(cell.F&&!cell.f){/* 배열 수식 나머지 칸 */v=null}
         if(v!==null){(data[r]||(data[r]=[]))[c]=v}
         const st=styleFromXlsx(cell);if(st)sh.st[key(r,c)]=st}}}
     for(let r=0;r<data.length;r++)if(!data[r])data[r]=[];
     if(ws['!cols'])ws['!cols'].forEach((ci,i)=>{if(!ci)return;const w=ci.wpx||(ci.wch?ci.wch*7+5:ci.width?ci.width*7+5:null);if(ci.hidden)sh.cw[i]=0;else if(w)sh.cw[i]=Math.round(w)});
-    if(ws['!rows'])ws['!rows'].forEach((ri,i)=>{if(!ri)return;const h=ri.hpx||(ri.hpt?ri.hpt*4/3:null);if(h)sh.rh[i]=Math.round(h)});
+    if(ws['!rows'])ws['!rows'].forEach((ri,i)=>{if(!ri)return;const h=ri.hpt?ri.hpt*4/3:ri.hpx?ri.hpx*4/3:null;if(h)sh.rh[i]=Math.round(h)});
     if(ws['!merges'])sh.merges=ws['!merges'].map(m=>({r0:m.s.r,c0:m.s.c,r1:Math.min(m.e.r,MAXR-1),c1:Math.min(m.e.c,MAXC-1)}));
     if(ws['!autofilter']&&ws['!autofilter'].ref){const R=X.utils.decode_range(ws['!autofilter'].ref);sh.filter={r0:R.s.r,c0:R.s.c,c1:R.e.c,crit:{}}}
     const pane=ws['!freeze']||(ws['!sheetViews']&&ws['!sheetViews'][0]&&ws['!sheetViews'][0].pane);if(pane&&(pane.xSplit||pane.ySplit))sh.freeze={r:pane.ySplit||0,c:pane.xSplit||0};
-    const ex=extra&&extra[name];if(ex){for(const k in ex.st){const cur=sh.st[k]||{};sh.st[k]={...ex.st[k],...(cur.nf?{nf:cur.nf}:{})}}if(ex.freeze&&(ex.freeze.r||ex.freeze.c))sh.freeze=ex.freeze}
+    const ex=extra&&extra[name];if(ex){for(const k in ex.st){const cur=sh.st[k]||{};sh.st[k]={...ex.st[k],...(cur.nf?{nf:cur.nf}:{})}}if(ex.freeze&&(ex.freeze.r||ex.freeze.c))sh.freeze=ex.freeze;for(const r in ex.rows)sh.rh[r]=ex.rows[r];if(ex.cols){for(const c in ex.cols)sh.cw[c]=ex.cols[c]}if(ex.dh)sh.dh=ex.dh;if(ex.dw)sh.dw=ex.dw;if(ex.df&&ex.df!=='맑은 고딕')sh.df=ex.df;if(ex.dfs&&ex.dfs!==11)sh.dfs=ex.dfs;if(ex.print)sh.print=ex.print;else{const nm=((book.Workbook||{}).Names||[]).find(n=>/Print_Area$/i.test(n.Name)&&n.Sheet===book.SheetNames.indexOf(name));if(nm&&nm.Ref){const m=/!?\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)/.exec(nm.Ref.split(',')[0]);if(m)sh.print=m[1]+m[2]+':'+m[3]+m[4]}}sh.page=ex.page||null;sh.ctrls=ex.ctrls||[];sh.imgs=ex.imgs||[]}
     sheets.push({...sh,data})}
   return {cur:0,sheets}}
 function styleFromXlsx(cell){const s=cell.s;const o={};if(cell.z&&cell.z!=='General')o.nf=String(cell.z).replace(/\\-/g,'-').replace(/\\ /g,' ');
@@ -962,28 +1015,31 @@ function styleFromXlsx(cell){const s=cell.s;const o={};if(cell.z&&cell.z!=='Gene
   for(const k in o)if(o[k]==null)delete o[k];return Object.keys(o).length?o:null}
 
 // ---------- 저장 ----------
+const SN_EMPTY='__SN_EMPTY_CELL__';
 function toXlsx(X){const book=X.utils.book_new();
   for(const sh of wb.sheets){const id=sid(sh);const d=hf.getSheetDimensions(id);const ws={};let maxR=d.height-1,maxC=d.width-1;for(const k in sh.st){const [r,c]=unkey(k);if(r>maxR)maxR=r;if(c>maxC)maxC=c}
     for(let r=0;r<=maxR;r++)for(let c=0;c<=maxC;c++){const rw=hf.getCellSerialized({sheet:id,row:r,col:c});const st=sh.st[key(r,c)];if((rw===null||rw===undefined||rw==='')&&!st)continue;const cell={};
       const v=hf.getCellValue({sheet:id,row:r,col:c});
       if(typeof rw==='string'&&rw[0]==='='){cell.f=rw.slice(1);if(typeof v==='number'){cell.t='n';cell.v=v}else if(typeof v==='boolean'){cell.t='b';cell.v=v}else if(isErr(v)){cell.t='e';cell.v=0;cell.w=v.value}else{cell.t='s';cell.v=v==null?'':String(v)}}
       else if(typeof v==='number'){cell.t='n';cell.v=v;const tp=hf.getCellValueDetailedType({sheet:id,row:r,col:c});if(!(st&&st.nf)){if(tp==='NUMBER_DATE')cell.z='yyyy-mm-dd';else if(tp==='NUMBER_PERCENT')cell.z='0%';else if(tp==='NUMBER_TIME')cell.z='hh:mm'}}
-      else if(typeof v==='boolean'){cell.t='b';cell.v=v}else if(rw===null||rw===undefined||rw===''){cell.t='z'}else{cell.t='s';cell.v=String(rw).replace(/^'/,'')}
+      else if(typeof v==='boolean'){cell.t='b';cell.v=v}else if(rw===null||rw===undefined||rw===''){cell.t='s';cell.v=SN_EMPTY}else{cell.t='s';cell.v=String(rw).replace(/^'/,'')}
       if(st){const s=styleToXlsx(st);if(s)cell.s=s;if(st.nf)cell.z=st.nf}if(cell.z&&cell.s)cell.s.numFmt=cell.z;else if(cell.z)cell.s={numFmt:cell.z};
       ws[X.utils.encode_cell({r,c})]=cell}
     ws['!ref']=X.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,maxR),c:Math.max(0,maxC)}});
-    const cols=[];for(let c=0;c<=maxC;c++){const w=sh.cw[c];cols.push(w==null?{wpx:DEF_W}:w===0?{hidden:true}:{wpx:w})}ws['!cols']=cols;
-    const rows=[];for(const r in sh.rh)rows[r]={hpx:sh.rh[r]};ws['!rows']=rows;
+    const cols=[];for(let c=0;c<=maxC;c++){const w=cw(sh,c);cols.push(w===0?{hidden:true}:{wpx:w})}ws['!cols']=cols;
+    const rows=[];for(let r=0;r<=maxR;r++){if(sh.rh[r]==null&&!sh.dh)continue;rows[r]={hpt:Math.round(rh0(sh,r)*0.75*100)/100}}ws['!rows']=rows;
+    if(sh.print){const pa=parseRef(sh.print,sh);if(pa){book.Workbook=book.Workbook||{};(book.Workbook.Names=book.Workbook.Names||[]).push({Name:'_xlnm.Print_Area',Sheet:wb.sheets.indexOf(sh),Ref:"'"+sh.name.replace(/'/g,"''")+"'!$"+colName(pa.c0)+'$'+(pa.r0+1)+':$'+colName(pa.c1)+'$'+(pa.r1+1)})}}
     if(sh.merges.length)ws['!merges']=sh.merges.map(m=>({s:{r:m.r0,c:m.c0},e:{r:m.r1,c:m.c1}}));
     if(sh.filter)ws['!autofilter']={ref:X.utils.encode_range({s:{r:sh.filter.r0,c:sh.filter.c0},e:{r:Math.max(sh.filter.r0,usedRange(sh).r1),c:sh.filter.c1}})};
+    const pm=sh.page&&sh.page.m;ws['!margins']={left:pm?pm.l:0.7,right:pm?pm.r:0.7,top:pm?pm.t:0.75,bottom:pm?pm.b:0.75,header:0.3,footer:0.3};
     X.utils.book_append_sheet(book,ws,sh.name)}
   return book}
-function styleToXlsx(st){const s={};const font={};if(st.b)font.bold=true;if(st.i)font.italic=true;if(st.u)font.underline=true;if(st.s)font.strike=true;if(st.fs)font.sz=st.fs;if(st.fc)font.color={rgb:st.fc.slice(1).toUpperCase()};font.name='맑은 고딕';s.font=font;
+function styleToXlsx(st){const s={};const font={};if(st.b)font.bold=true;if(st.i)font.italic=true;if(st.u)font.underline=true;if(st.s)font.strike=true;if(st.fs)font.sz=st.fs;if(st.fc)font.color={rgb:st.fc.slice(1).toUpperCase()};font.name=st.fn||(curSh&&wb?curSh().df:'')||'맑은 고딕';s.font=font;
   if(st.bg)s.fill={patternType:'solid',fgColor:{rgb:st.bg.slice(1).toUpperCase()}};
   const al={};if(st.ha)al.horizontal=st.ha;if(st.va)al.vertical=st.va==='middle'?'center':st.va;if(st.wrap)al.wrapText=true;if(Object.keys(al).length)s.alignment=al;
   if(st.bd){const b={};for(const [k,n] of [['t','top'],['b','bottom'],['l','left'],['r','right']])if(st.bd[k])b[n]={style:st.bd[k]===2?'medium':'thin',color:{rgb:'000000'}};s.border=b}
   return s}
-async function saveXlsx(){try{const X=await needXLSX();const book=toXlsx(X);const out=xlsxAddPanes(X,X.write(book,{bookType:'xlsx',type:'array',cellStyles:true}));
+async function saveXlsx(){try{const X=await needXLSX();const book=toXlsx(X);const out=xlsxAddPanes(X,X.write(book,{bookType:'xlsx',type:'array',cellStyles:true,sheetStubs:true}));
   const ok=await saveFile(safeName(fileName)+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');if(ok)dirty=false}
   catch(e){console.error(e);modalMsg('엑셀로 저장하지 못했습니다',String(e.message||e))}}
 function saveCsv(){const sh=curSh();const u=usedRange(sh);const lines=[];for(let r=0;r<=u.r1;r++){const row=[];for(let c=0;c<=u.c1;c++){let t=plainText(sh,r,c);if(/[",\n]/.test(t))t='"'+t.replace(/"/g,'""')+'"';row.push(t)}lines.push(row.join(','))}
@@ -991,22 +1047,78 @@ function saveCsv(){const sh=curSh();const u=usedRange(sh);const lines=[];for(let
 function saveJson(){saveFile(safeName(fileName)+'.json',JSON.stringify(serialize()),'application/json')}
 const safeName=n=>String(n||'통합문서').replace(/[\\/:*?"<>|]/g,'_').slice(0,80);
 // ---------- 인쇄 (현재 시트 또는 선택 범위) ----------
-function printSheet(){const sh=curSh();let g=selRange();if(g.r0===g.r1&&g.c0===g.c1){const u=usedRange(sh);g={r0:0,c0:0,r1:u.r1,c1:u.c1}}g=capRange(g);
+function printSheet(){const sh=curSh();let g=selRange();if(g.r0===g.r1&&g.c0===g.c1){const pa=sh.print&&parseRef(sh.print,sh);if(pa)g={r0:pa.r0,c0:pa.c0,r1:pa.r1,c1:pa.c1};else{const u=usedRange(sh);g={r0:0,c0:0,r1:u.r1,c1:u.c1}}}g=capRange(g);
   if((g.r1-g.r0+1)*(g.c1-g.c0+1)>60000){toast('인쇄 범위가 너무 큽니다. 범위를 골라 주세요');return}
   const skip=new Set();let h='<table>';h+='<colgroup>'+Array.from({length:g.c1-g.c0+1},(_,i)=>`<col style="width:${cw(sh,g.c0+i)}px">`).join('')+'</colgroup>';
   for(let r=g.r0;r<=g.r1;r++){if(sh.hidden[r])continue;h+=`<tr style="height:${rh(sh,r)}px">`;for(let c=g.c0;c<=g.c1;c++){if(skip.has(key(r,c)))continue;const m=sh.merges.find(m=>m.r0===r&&m.c0===c);let span='';
       if(m){span=` rowspan="${m.r1-m.r0+1}" colspan="${m.c1-m.c0+1}"`;for(let i=m.r0;i<=m.r1;i++)for(let j=m.c0;j<=m.c1;j++)if(i!==r||j!==c)skip.add(key(i,j))}
       const st=sh.st[key(r,c)]||{};const d=display(sh,r,c);const css=[];if(st.b)css.push('font-weight:bold');if(st.i)css.push('font-style:italic');if(st.u)css.push('text-decoration:underline');if(st.fs)css.push(`font-size:${st.fs}pt`);if(st.fc)css.push('color:'+st.fc);if(st.bg)css.push('background:'+st.bg);
       css.push('text-align:'+(st.ha||(d&&d.num?'right':'left')));css.push('vertical-align:'+(st.va==='middle'?'middle':st.va||'bottom'));if(!st.wrap)css.push('white-space:nowrap');
-      if(st.bd)for(const [k,n] of [['t','top'],['b','bottom'],['l','left'],['r','right']])if(st.bd[k])css.push(`border-${n}:${st.bd[k]===2?2:1}px solid #000`);
+      const bd=m?mergeBorder(sh,m):st.bd;if(st.fn)css.push('font-family:'+fontFamily(st.fn));
+      if(bd)for(const [k,n] of [['t','top'],['b','bottom'],['l','left'],['r','right']])if(bd[k])css.push(`border-${n}:${bd[k]===2?2:1}px solid #000`);
       h+=`<td${span} style="${css.join(';')}">${d?esc(d.t):''}</td>`}h+='</tr>'}h+='</table>';
-  const doc=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>@page{size:A4;margin:12mm}body{font:11pt "Malgun Gothic",sans-serif;margin:0}table{border-collapse:collapse;table-layout:fixed}td{padding:1px 4px;overflow:hidden;${showGrid?'outline:1px solid #ddd;':''}}</style></head><body>${h}</body></html>`;
+  let tw=0,th=0;for(let c=g.c0;c<=g.c1;c++)tw+=cw(sh,c);for(let r=g.r0;r<=g.r1;r++)th+=rh(sh,r);const P=sh.page||{};const mg=P.m||{l:0.7,r:0.7,t:0.75,b:0.75};const land=!!P.land;
+  const pw=((land?297:210)/25.4-(mg.l||0)-(mg.r||0))*96,ph=((land?210:297)/25.4-(mg.t||0)-(mg.b||0))*96;
+  let z=P.fit?Math.min(P.fw?pw/tw:9,P.fh?ph*P.fh/th:9,1):(P.scale||100)/100;if(!P.fit&&tw*z>pw*1.02)z=pw/tw;z=Math.max(0.1,Math.min(z,4));
+  const doc=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(fileName)}</title><style>@page{size:A4 ${land?'landscape':'portrait'};margin:${(mg.t||0).toFixed(2)}in ${(mg.r||0).toFixed(2)}in ${(mg.b||0).toFixed(2)}in ${(mg.l||0).toFixed(2)}in}table{zoom:${z.toFixed(3)};${P.hc?'margin:0 auto;':''}}body{font:${sh.dfs||11}pt ${fontFamily()};margin:0}table{border-collapse:collapse;table-layout:fixed}td{padding:1px 4px;overflow:hidden;${showGrid?'outline:1px solid #ddd;':''}}</style></head><body>${h}</body></html>`;
   const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.append(f);f.contentDocument.open();f.contentDocument.write(doc);f.contentDocument.close();
   setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){saveFile(safeName(fileName)+'.html',doc,'text/html');toast('인쇄가 막혀 HTML로 저장했습니다. 브라우저에서 열어 인쇄하세요')}setTimeout(()=>f.remove(),60000)},300)}
 // ---------- 자동 저장 ----------
 let saveT=0;function queueSave(){clearTimeout(saveT);saveT=setTimeout(autoSave,1500)}
 function autoSave(){if(!wb)return;try{const s=JSON.stringify({v:1,name:fileName,book:serialize()});if(s.length>4.5e6){$('#saved').textContent='자동 저장 안 됨 (문서가 큼 — 엑셀로 저장하세요)';return}localStorage.setItem('sn-sheet-auto',s);$('#saved').textContent='자동 저장됨 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('#saved').textContent='자동 저장 안 됨'}}
 function loadAuto(){try{const s=localStorage.getItem('sn-sheet-auto');if(!s)return false;const o=JSON.parse(s);buildWorkbook(o.book);setName(o.name||'새 통합문서');return true}catch(e){return false}}
+
+// ===================== 옛 엑셀(.xls, BIFF8) 서식 읽기 =====================
+// 시트JS는 .xls 에서 값·병합만 읽으므로, 글꼴·테두리·채우기·맞춤·표시 형식·열 너비·행 높이·인쇄 설정·틀 고정은 직접 읽음
+const XLS_PAL=['#000000','#ffffff','#ff0000','#00ff00','#0000ff','#ffff00','#ff00ff','#00ffff','#800000','#008000','#000080','#808000','#800080','#008080','#c0c0c0','#808080','#9999ff','#993366','#ffffcc','#ccffff','#660066','#ff8080','#0066cc','#ccccff','#000080','#ff00ff','#ffff00','#00ffff','#800080','#800000','#008080','#0000ff','#00ccff','#ccffff','#ccffcc','#ffff99','#99ccff','#ff99cc','#cc99ff','#ffcc99','#3366ff','#33cccc','#99cc00','#ffcc00','#ff9900','#ff6600','#666699','#969696','#003366','#339966','#003300','#333300','#993300','#993366','#333399','#333333'];
+function xlsExtras(X,buf){try{const z=X.CFB.read(new Uint8Array(buf),{type:'array'});const f=zipFile(z,'Workbook')||zipFile(z,'Book');if(!f||!f.content)return null;const d=f.content instanceof Uint8Array?f.content:Uint8Array.from(f.content);const dv=new DataView(d.buffer,d.byteOffset,d.byteLength);
+    const u16=o=>dv.getUint16(o,true),u32=o=>dv.getUint32(o,true),f64=o=>dv.getFloat64(o,true);
+    const str=(o,cch,flagOff)=>{const fl=d[flagOff];let s='';if(fl&1){for(let i=0;i<cch;i++)s+=String.fromCharCode(u16(flagOff+1+i*2))}else{for(let i=0;i<cch;i++)s+=String.fromCharCode(d[flagOff+1+i])}return s};
+    const pal=XLS_PAL.slice();const color=i=>i>=8&&i<64?pal[i-8]:i<8?XLS_PAL[i]:null;
+    const fonts=[],fmts={},xfs=[],sheets=[];let pos=0,inGlobals=true;
+    // 1) 전역: 글꼴·형식·XF·팔레트·시트 위치
+    while(pos+4<=d.length){const t=u16(pos),len=u16(pos+2),o=pos+4;pos=o+len;
+      if(t===0x0809&&o>4&&!inGlobals)break;if(t===0x000A){inGlobals=false;break}
+      if(t===0x0031){const grbit=u16(o+2);fonts.push({sz:u16(o)/20,i:!!(grbit&2),s:!!(grbit&8),icv:u16(o+4),b:u16(o+6)>=700,u:d[o+10]>0,name:str(o+15,d[o+14],o+15)});if(fonts.length===4)fonts.push(null)}
+      else if(t===0x041E){fmts[u16(o)]=str(o+4,u16(o+2),o+4)}
+      else if(t===0x00E0){xfs.push({fnt:u16(o),fmt:u16(o+2),al:d[o+6],ind:d[o+8]&15,bd1:u16(o+10),bd2:u16(o+12),bd3:u32(o+14),fill:u16(o+18)})}
+      else if(t===0x0092){const n=u16(o);for(let i=0;i<n&&i<56;i++)pal[i]='#'+[d[o+2+i*4],d[o+3+i*4],d[o+4+i*4]].map(v=>v.toString(16).padStart(2,'0')).join('')}
+      else if(t===0x0085){const cch=d[o+6];sheets.push({off:u32(o),hidden:d[o+4],type:d[o+5],name:str(o+7,cch,o+7)})}}
+    const f0=fonts[0]||{name:'',sz:11};const mdw=mdwOf(f0.name,f0.sz);
+    const HA=[null,'left','center','right','left','left','center','center'],VA=['top','middle',null,'middle','middle'];
+    const bdW=v=>v===0?0:[2,5,6,8,10,12,13].includes(v)?2:1;
+    const styleOf=ix=>{const x=xfs[ix];if(!x)return null;if(x._s!==undefined)return x._s;const o={};const fn=fonts[x.fnt];
+      if(fn){if(fn.b)o.b=true;if(fn.i)o.i=true;if(fn.u)o.u=true;if(fn.s)o.s=true;if(fn.sz&&fn.sz!==f0.sz)o.fs=fn.sz;else if(f0.sz!==11)o.fs=f0.sz;if(fn.name&&fn.name!==f0.name)o.fn=fn.name;const fc=fn.icv===0x7FFF||fn.icv===64?null:color(fn.icv);if(fc&&fc!=='#000000')o.fc=fc}
+      const nf=fmts[x.fmt]||BUILTIN_NF[x.fmt];if(nf&&nf!=='General')o.nf=nf;
+      const ha=HA[x.al&7];if(ha)o.ha=ha;if(x.al&8)o.wrap=true;const va=VA[(x.al>>4)&7];if(va)o.va=va;if(x.ind)o.ind=x.ind;
+      const bd={};const L=bdW(x.bd1&15),R=bdW((x.bd1>>4)&15),T=bdW((x.bd1>>8)&15),B=bdW((x.bd1>>12)&15);if(L)bd.l=L;if(R)bd.r=R;if(T)bd.t=T;if(B)bd.b=B;if(Object.keys(bd).length)o.bd=bd;
+      const fls=(x.bd3>>>26)&63;if(fls){const bg=color(x.fill&127);if(bg&&bg!=='#ffffff')o.bg=bg}
+      x._s=Object.keys(o).length?o:null;return x._s};
+    // 2) 시트마다
+    const out={};
+    for(const sh of sheets){if(sh.type!==0)continue;let p=sh.off;const st={},rows={},cols={};let dw=null,dh=null,freeze=null,frozen=false,pane=null;const page={land:false,scale:100,fit:false,fw:1,fh:1,m:{l:0.7,r:0.7,t:0.75,b:0.75},hc:false};let hasSetup=false;
+      const put=(r,c,ix)=>{if(r>=MAXR||c>=MAXC)return;const s=styleOf(ix);if(s)st[key(r,c)]={...s,...(s.bd?{bd:{...s.bd}}:{})}};
+      let first=true;while(p+4<=d.length){const t=u16(p),len=u16(p+2),o=p+4;p=o+len;if(t===0x0809&&!first)break;first=false;if(t===0x000A)break;
+        switch(t){
+          case 0x00FD:case 0x0203:case 0x027E:case 0x0201:case 0x0006:case 0x0205:case 0x0204:put(u16(o),u16(o+2),u16(o+4));break;
+          case 0x00BD:{const r=u16(o),c0=u16(o+2);const n=(len-6)/6;for(let i=0;i<n;i++)put(r,c0+i,u16(o+4+i*6));break}
+          case 0x00BE:{const r=u16(o),c0=u16(o+2);const n=(len-6)/2;for(let i=0;i<n;i++)put(r,c0+i,u16(o+4+i*2));break}
+          case 0x0208:{const r=u16(o);const h=u16(o+6)&0x7FFF;const g=u16(o+12);if(r<MAXR)rows[r]=Math.round(h/20*4/3);if(g&0x20)rows[r]=0;break}
+          case 0x007D:{const c0=u16(o),c1=Math.min(u16(o+2),MAXC-1);const w=u16(o+4)/256;const hid=u16(o+8)&1;for(let c=c0;c<=c1;c++)cols[c]=hid?0:colPx(w,mdw);break}
+          case 0x0099:dw=colPx(u16(o)/256,mdw);break;
+          case 0x0055:if(dw==null)dw=Math.trunc((u16(o)+0.71)*mdw)+5;break;
+          case 0x0225:dh=Math.round(u16(o+2)/20*4/3);break;
+          case 0x00A1:{hasSetup=true;const g=u16(o+10);page.scale=u16(o+2)||100;page.fw=u16(o+6);page.fh=u16(o+8);if(!(g&4))page.land=!(g&2);break}
+          case 0x0081:if(u16(o)&0x100)page.fit=true;break;
+          case 0x0083:page.hc=!!u16(o);break;
+          case 0x0026:page.m.l=f64(o);hasSetup=true;break;case 0x0027:page.m.r=f64(o);break;case 0x0028:page.m.t=f64(o);break;case 0x0029:page.m.b=f64(o);break;
+          case 0x023E:frozen=!!(u16(o)&8);break;
+          case 0x0041:pane={c:u16(o),r:u16(o+2)};break}}
+      // 기본 높이와 같은 행은 지움(행 높이 기록이 없는 행은 기본값)
+      if(dh)for(const r in rows)if(rows[r]===dh)delete rows[r];
+      if(frozen&&pane&&(pane.r||pane.c))freeze={r:pane.r,c:pane.c};
+      out[sh.name]={st,rows,cols,dh,dw,freeze,page:hasSetup?page:null,df:f0.name,dfs:f0.sz,ctrls:[],imgs:[]}}
+    return out}catch(e){console.warn('xls 서식 읽기 실패',e);return null}}
 
 // ===================== 피벗(요약표) · 차트 =====================
 const AGG={sum:['합계',a=>a.reduce((x,y)=>x+y,0)],count:['개수',a=>a.length],avg:['평균',a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0],max:['최대',a=>a.length?Math.max(...a):0],min:['최소',a=>a.length?Math.min(...a):0]};
