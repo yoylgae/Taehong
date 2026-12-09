@@ -5,6 +5,7 @@ import { initRemind, loadRemind } from "./remind.js";
 import { fetchWx, dayName } from "./weather/core.js";
 import { occurrences, state as docState, dday } from "./lib/docdue.js";
 import { icon, fillIcons } from "./lib/icons.js";
+const WXI = { heat: "flame", cold: "snow", coldplan: "snow", wind: "wind", rain: "rain" };
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 // 접속 비밀번호로 열리는 테이블용 (일정 등)
 let sbt = sb;
@@ -35,6 +36,7 @@ const MENUS = [
   ] },
   { name: "문서 도구", items: [
     { id: "pdf", name: "PDF 편집·변환", icon: "file", url: "pdf/", sub: ["나누기·합치기 · JPG↔PDF"] },
+    { id: "cad", name: "S-n CAD (웹 캐드)", icon: "edit", url: "cad/", sub: ["DWG·DXF 열기 · AI 도면 도우미"] },
   ] },
   { name: "바로가기", items: [
     { id: "ansim", name: "안심 (SK 안전관리)", icon: "shield", url: "https://www.ansimpeople.com/", newWindow: true },
@@ -99,7 +101,7 @@ function activate(id) {
 
 function drawTabs() {
   // 홈만 열려 있으면 탭 줄은 비워 둠
-  $("#tabbar").innerHTML = tabs.length < 2 ? "" : tabs.map(t => `<div class="t${t.id === active ? " active" : ""}" data-id="${t.id}">${esc(t.name)}${t.id === "home" ? "" : `<button type="button" class="x" title="닫기">✕</button>`}</div>`).join("");
+  $("#tabbar").innerHTML = tabs.length < 2 ? "" : tabs.map(t => `<div class="t${t.id === active ? " active" : ""}" data-id="${t.id}">${esc(t.name)}${t.id === "home" ? "" : `<button type="button" class="x" title="닫기" aria-label="${esc(t.name)} 닫기">${icon("close", "sm")}</button>`}</div>`).join("");
 }
 $("#tabbar").addEventListener("click", e => {
   const t = e.target.closest(".t"); if (!t) return;
@@ -143,7 +145,8 @@ const openSettings = e => {
 $("#btn-settings").onclick = openSettings;
 document.addEventListener("click", e => { if (e.target.closest(".set-link")) openSettings(e); });
 $("#dlg-settings").addEventListener("close", async () => {
-  if ($("#dlg-settings").returnValue !== "save") return;
+  const d = $("#dlg-settings"), rv = d.returnValue; d.returnValue = "";   // Esc·뒤로가기는 returnValue 를 안 바꿈
+  if (rv !== "save") return;
   const f = $("#f-settings"), v = k => f[k].value.trim() || null;
   const row = { id: 1, site_name: v("site_name"), site_code: v("site_code"), user_name: v("user_name"), start_date: v("start_date"), end_date: v("end_date"), updated_at: new Date().toISOString() };
   if (row.start_date && row.end_date && row.end_date < row.start_date) return toast("공사 종료일이 시작일보다 빠릅니다.");
@@ -198,7 +201,7 @@ async function loadWx() {
   try {
     const wx = await fetchWx(), days = wx.days.slice(0, 3);
     el.innerHTML = days.map((d, i) => `<div class="wx-d"><b>${esc(dayName(d.date, i))}</b><span class="wx-n">${d.tMin.toFixed(0)}~${d.tMax.toFixed(0)}℃ · 풍속 ${d.gustMax.toFixed(0)}m/s</span>
-      ${d.alerts.length ? d.alerts.map(a => `<div class="wx-a ${a.sev}">${a.kind === "heat" ? "🔥" : a.kind === "wind" ? "💨" : a.kind === "rain" ? "🌧" : "🧊"} ${esc(a.title)}</div>`).join("") : `<div class="wx-a ok">✔ 작업기준 도달 없음</div>`}</div>`).join("");
+      ${d.alerts.length ? d.alerts.map(a => `<div class="wx-a ${a.sev}">${icon(WXI[a.kind] || "snow", "sm")}${esc(a.title)}</div>`).join("") : `<div class="wx-a ok">작업기준 도달 없음</div>`}</div>`).join("");
     const n = days.slice(0, 2).reduce((s, d) => s + d.alerts.filter(a => a.sev !== "info").length, 0);
     $("#wx-n").textContent = n ? `경보 ${n}건` : ""; $("#wx-n").hidden = !n;
     heroWx(wx, days);
@@ -244,7 +247,7 @@ async function loadDocs() {
   const list = occ.map(o => ({ o, s: docState(o, R[o.rule.key + "|" + o.period]) }))
     .filter(x => x.s === "soon" || (x.s === "late" && (x.o.rule.cycle !== "W" || now - x.o.due < 7 * 864e5))); // 매주 항목은 지난 1주일 것만
   el.innerHTML = list.length ? list.slice(0, 6).map(({ o, s }) => `<div class="wx-a ${s === "late" ? "danger" : "warn"}"><b>${dday(o.due)}</b> ${esc(o.rule.name.replace(/\s*\(.*$/, ""))}</div>`).join("") + (list.length > 6 ? `<div class="wx-a">외 ${list.length - 6}건</div>` : "")
-    : `<div class="wx-a ok">✔ 마감 임박·지난 서류 없음</div>`;
+    : `<div class="wx-a ok">마감 임박·지난 서류 없음</div>`;
   $("#docs-n").textContent = list.length ? `${list.length}건` : ""; $("#docs-n").hidden = !list.length;
   // 이번 달 막대 (완료 / 남음 / 지남)
   const cur = occ.filter(o => o.due.getFullYear() === y && o.due.getMonth() === m - 1).map(o => docState(o, R[o.rule.key + "|" + o.period])).filter(x => x !== "skip");
@@ -302,7 +305,7 @@ applyLayout(store.get(LAY_KEY, null));
 document.querySelectorAll("#dash-grid .card[data-k] .card-h").forEach(h => h.querySelector("h3").insertAdjacentHTML("afterbegin", '<span class="grip" title="끌어서 옮기기">⠿</span>'));
 function setEdit(on) {
   $("#dash-grid").classList.toggle("editing", on);
-  $("#lay-edit").textContent = on ? "✔ 완료" : "✥ 배치 편집"; $("#lay-edit").classList.toggle("primary", on);
+  $("#lay-edit").innerHTML = on ? `${icon("check")}완료` : `${icon("move")}배치 편집`; $("#lay-edit").classList.toggle("primary", on);
   $("#lay-reset").hidden = !on; $("#lay-tip").hidden = !on;
   if (!on) saveLayout();
 }
